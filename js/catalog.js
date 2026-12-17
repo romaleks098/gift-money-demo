@@ -1,0 +1,267 @@
+export const GIFTS = [
+  { id: 'bday_candle', name: 'B-Day Candle', stars: 25, rarity: 'common', nft: false, bg: 'linear-gradient(135deg, #272e3f 0%, #141824 100%)', image: 'https://nft.fragment.com/gift/bdaycandle-1.medium.jpg' },
+  { id: 'lol_pop', name: 'Lol Pop', stars: 50, rarity: 'common', nft: false, bg: 'linear-gradient(135deg, #3b1d36 0%, #1a0f1c 100%)', image: 'https://nft.fragment.com/gift/lolpop-1.medium.jpg' },
+  { id: 'happy_brownie', name: 'Happy Brownie', stars: 482, rarity: 'rare', nft: true, bg: 'linear-gradient(135deg, #855e18 0%, #3b2608 100%)', image: 'https://nft.fragment.com/gift/happybrownie-1.medium.jpg' },
+  { id: 'money_pot', name: 'Money Pot', stars: 478, rarity: 'rare', nft: true, bg: 'linear-gradient(135deg, #7c3824 0%, #36160e 100%)', image: 'https://nft.fragment.com/gift/moneypot-1.medium.jpg' },
+  { id: 'perfume_bottle', name: 'Perfume Bottle', stars: 620, rarity: 'rare', nft: true, bg: 'linear-gradient(135deg, #4b2559 0%, #1d0e26 100%)', image: 'https://nft.fragment.com/gift/perfumebottle-1.medium.jpg' },
+  { id: 'magic_potion', name: 'Magic Potion', stars: 790, rarity: 'rare', nft: true, bg: 'linear-gradient(135deg, #37226b 0%, #160d30 100%)', image: 'https://nft.fragment.com/gift/magicpotion-1.medium.jpg' },
+  { id: 'sleigh_bell', name: 'Sleigh Bell', stars: 1492, rarity: 'epic', nft: true, bg: 'linear-gradient(135deg, #456835 0%, #1e3116 100%)', image: 'https://nft.fragment.com/gift/sleighbell-1.medium.jpg' },
+  { id: 'pretty_posy', name: 'Pretty Posy', stars: 1663, rarity: 'epic', nft: true, bg: 'linear-gradient(135deg, #2b6b64 0%, #12332f 100%)', image: 'https://nft.fragment.com/gift/prettyposy-1.medium.jpg' },
+  { id: 'signet_ring', name: 'Signet Ring', stars: 1950, rarity: 'epic', nft: true, bg: 'linear-gradient(135deg, #1e3b5c 0%, #0d1b2b 100%)', image: 'https://nft.fragment.com/gift/signetring-1.medium.jpg' },
+  { id: 'scared_cat', name: 'Scared Cat', stars: 2450, rarity: 'epic', nft: true, bg: 'linear-gradient(135deg, #693b1a 0%, #2e1809 100%)', image: 'https://nft.fragment.com/gift/scaredcat-1.medium.jpg' },
+  { id: 'snoop_cigar', name: 'Snoop Cigar', stars: 3127, rarity: 'epic', nft: true, bg: 'linear-gradient(135deg, #2c3539 0%, #13181b 100%)', image: 'https://nft.fragment.com/gift/snoopcigar-1.medium.jpg' },
+  { id: 'voodoo_doll', name: 'Voodoo Doll', stars: 3907, rarity: 'epic', nft: true, bg: 'linear-gradient(135deg, #4d2e73 0%, #211236 100%)', image: 'https://nft.fragment.com/gift/voodoodoll-1.medium.jpg' },
+  { id: 'mini_oscar', name: 'Mini Oscar', stars: 4600, rarity: 'legendary', nft: true, bg: 'linear-gradient(135deg, #6b5214 0%, #2b2006 100%)', image: 'https://nft.fragment.com/gift/minioscar-1.medium.jpg' },
+  { id: 'loot_bag', name: 'Loot Bag', stars: 5800, rarity: 'legendary', nft: true, bg: 'linear-gradient(135deg, #3c1f63 0%, #180b29 100%)', image: 'https://nft.fragment.com/gift/lootbag-1.medium.jpg' },
+  { id: 'low_rider', name: 'Low Rider', stars: 7723, rarity: 'legendary', nft: true, bg: 'linear-gradient(135deg, #2b546b 0%, #112430 100%)', image: 'https://nft.fragment.com/gift/lowrider-1.medium.jpg' },
+  { id: 'ion_gem', name: 'Ion Gem', stars: 9200, rarity: 'legendary', nft: true, bg: 'linear-gradient(135deg, #16496b 0%, #091f2e 100%)', image: 'https://nft.fragment.com/gift/iongem-1.medium.jpg' },
+  { id: 'swiss_watch', name: 'Swiss Watch', stars: 11139, rarity: 'legendary', nft: true, bg: 'linear-gradient(135deg, #245c5a 0%, #0e2827 100%)', image: 'https://nft.fragment.com/gift/swisswatch-1.medium.jpg' },
+  { id: 'astral_shard', name: 'Astral Shard', stars: 14500, rarity: 'mythic', nft: true, bg: 'linear-gradient(135deg, #4b1f75 0%, #1d0a30 100%)', image: 'https://nft.fragment.com/gift/astralshard-1.medium.jpg' },
+  { id: 'precious_peach', name: 'Precious Peach', stars: 18900, rarity: 'mythic', nft: true, bg: 'linear-gradient(135deg, #752742 0%, #300d1a 100%)', image: 'https://nft.fragment.com/gift/preciouspeach-1.medium.jpg' },
+  { id: 'durovs_cap', name: "Durov's Cap", stars: 24500, rarity: 'mythic', nft: true, bg: 'linear-gradient(135deg, #1a3f6e 0%, #0a192e 100%)', image: 'https://nft.fragment.com/gift/durovscap-1.medium.jpg' },
+  { id: 'heart_locket', name: 'Heart Locket', stars: 34000, rarity: 'mythic', nft: true, bg: 'linear-gradient(135deg, #7a182d 0%, #330811 100%)', image: 'https://nft.fragment.com/gift/heartlocket-1.medium.jpg' },
+  { id: 'plush_pepe', name: 'Plush Pepe', stars: 65000, rarity: 'mythic', nft: true, bg: 'linear-gradient(135deg, #1f5c2e 0%, #0b2612 100%)', image: 'https://nft.fragment.com/gift/plushpepe-1.medium.jpg' }
+];
+
+export const CASES = [
+  // Бесплатные (3)
+  {
+    id: 'free',
+    name: 'ПОДАРОК ДНЯ',
+    price: 0,
+    category: 'free',
+    tags: ['free'],
+    color: '#FFB800',
+    image: 'assets/case_free.jpg',
+    cooldownMs: 3600000,
+    drops: ['bday_candle', 'lol_pop', 'money_pot', 'happy_brownie']
+  },
+  {
+    id: 'free_daily',
+    name: 'NFT-КЕЙС',
+    price: 0,
+    category: 'free',
+    tags: ['free', 'tg'],
+    color: '#22C55E',
+    image: 'assets/case_free_daily.jpg',
+    cooldownMs: 3600000,
+    drops: ['bday_candle', 'lol_pop', 'happy_brownie', 'sleigh_bell']
+  },
+  {
+    id: 'free_night',
+    name: 'НОЧНОЙ ДРОП',
+    price: 0,
+    category: 'free',
+    tags: ['free', 'newyear'],
+    color: '#8B5CF6',
+    image: 'assets/case_free_night.jpg',
+    cooldownMs: 3600000,
+    drops: ['lol_pop', 'perfume_bottle', 'magic_potion', 'voodoo_doll']
+  },
+  // Платные (6)
+  {
+    id: 'lucky',
+    name: 'УДАЧЛИВЫЙ КЕЙС',
+    price: 50,
+    category: 'paid',
+    tags: ['newyear'],
+    color: '#22C55E',
+    image: 'assets/case_lucky.jpg',
+    drops: ['bday_candle', 'lol_pop', 'money_pot', 'happy_brownie', 'sleigh_bell', 'pretty_posy']
+  },
+  {
+    id: 'neon',
+    name: 'НЕОН БОКС',
+    price: 120,
+    category: 'paid',
+    tags: ['tg'],
+    color: '#6366F1',
+    image: 'assets/case_neon.jpg',
+    drops: ['lol_pop', 'happy_brownie', 'magic_potion', 'sleigh_bell', 'snoop_cigar', 'voodoo_doll']
+  },
+  {
+    id: 'cyber_pepe',
+    name: 'CYBER PEPE',
+    price: 250,
+    category: 'paid',
+    tags: ['tg'],
+    color: '#3B82F6',
+    image: 'assets/case_cyber_pepe.jpg',
+    drops: ['money_pot', 'pretty_posy', 'voodoo_doll', 'snoop_cigar', 'swiss_watch', 'plush_pepe']
+  },
+  {
+    id: 'dark_black',
+    name: 'DARK BLACK',
+    price: 450,
+    category: 'paid',
+    tags: ['newyear'],
+    color: '#A855F7',
+    image: 'assets/case_dark_black.jpg',
+    drops: ['perfume_bottle', 'voodoo_doll', 'scared_cat', 'loot_bag', 'low_rider', 'astral_shard']
+  },
+  {
+    id: 'ton_whale',
+    name: 'TON WHALE',
+    price: 700,
+    category: 'paid',
+    tags: ['tg'],
+    color: '#0098EA',
+    image: 'assets/case_ton_whale.jpg',
+    drops: ['signet_ring', 'low_rider', 'ion_gem', 'swiss_watch', 'astral_shard', 'durovs_cap']
+  },
+  {
+    id: 'millionaire',
+    name: 'MILLIONAIRE',
+    price: 1500,
+    category: 'paid',
+    tags: ['collections'],
+    color: '#FFB800',
+    image: 'assets/case_millionaire.jpg',
+    drops: ['swiss_watch', 'low_rider', 'ion_gem', 'precious_peach', 'durovs_cap', 'heart_locket', 'plush_pepe']
+  },
+  // Коллекции (3)
+  {
+    id: 'ufc_champ',
+    name: 'БОЙЦОВСКИЙ КЕЙС',
+    price: 750,
+    category: 'collections',
+    tags: ['collections'],
+    color: '#FF4757',
+    image: 'assets/case_ufc_champ.jpg',
+    drops: ['snoop_cigar', 'mini_oscar', 'loot_bag', 'swiss_watch', 'durovs_cap', 'heart_locket']
+  },
+  {
+    id: 'tg_og',
+    name: 'TELEGRAM OG',
+    price: 950,
+    category: 'collections',
+    tags: ['collections', 'tg'],
+    color: '#3B82F6',
+    image: 'assets/case_tg_og.jpg',
+    drops: ['signet_ring', 'scared_cat', 'swiss_watch', 'astral_shard', 'durovs_cap', 'plush_pepe']
+  },
+  {
+    id: 'mythic_nft',
+    name: 'MYTHIC NFT',
+    price: 2000,
+    category: 'collections',
+    tags: ['collections', 'newyear'],
+    color: '#8B5CF6',
+    image: 'assets/case_mythic_nft.jpg',
+    drops: ['ion_gem', 'astral_shard', 'precious_peach', 'durovs_cap', 'heart_locket', 'plush_pepe']
+  }
+];
+
+export const LIVE_DROPS_INIT = [
+  { user: 'Uwant...', giftId: 'swiss_watch', label: 'Swiss Watch', stars: 1051, rarity: 'legendary', color: '#6366F1' },
+  { user: 'Legend', giftId: 'low_rider', label: 'Low Rider', stars: 7498, rarity: 'legendary', color: '#EF4444' },
+  { user: 'Egor', giftId: 'happy_brownie', label: 'Brownie', stars: 960, rarity: 'rare', color: '#3B82F6' },
+  { user: 'awzent', giftId: 'voodoo_doll', label: 'Voodoo Doll', stars: 2794, rarity: 'epic', color: '#F59E0B' },
+  { user: 'trust', giftId: 'snoop_cigar', label: 'Cigar', stars: 1308, rarity: 'epic', color: '#10B981' },
+  { user: 'Alonex', giftId: 'magic_potion', label: 'Potion', stars: 2318, rarity: 'rare', color: '#8B5CF6' },
+  { user: 'Артём', giftId: 'plush_pepe', label: 'Plush Pepe', stars: 1827, rarity: 'mythic', color: '#06B6D4' },
+  { user: 'gmon', giftId: 'durovs_cap', label: "Durov's Cap", stars: 3326, rarity: 'mythic', color: '#EC4899' }
+];
+
+export const GAMES = [
+  {
+    id: 'ufc',
+    title: 'UFC Бой',
+    players: 1428,
+    pvp: true,
+    featured: true,
+    image: 'assets/ufc.jpg'
+  },
+  {
+    id: 'upgrade',
+    title: 'Апгрейд',
+    players: 912,
+    pvp: false,
+    image: 'assets/upgrade.jpg'
+  },
+  {
+    id: 'storm',
+    title: 'Шторм',
+    players: 164,
+    pvp: false,
+    image: 'assets/candy.jpg'
+  },
+  {
+    id: 'rocket',
+    title: 'Ракетка',
+    players: 185,
+    pvp: false,
+    image: 'assets/spin.jpg'
+  },
+  {
+    id: 'cases_pvp',
+    title: 'Кейс-батл',
+    players: 2887,
+    pvp: true,
+    image: 'assets/case_cyber_pepe.jpg'
+  },
+  {
+    id: 'flight',
+    title: 'Рейс',
+    players: 201,
+    pvp: false,
+    image: 'assets/avia.jpg'
+  },
+  {
+    id: 'mines',
+    title: 'Мины',
+    players: 73,
+    pvp: false,
+    image: 'assets/mines.jpg'
+  },
+  {
+    id: 'plinko',
+    title: 'Plinko',
+    players: 234,
+    pvp: false,
+    image: 'assets/strike.jpg'
+  },
+  {
+    id: 'blackjack',
+    title: 'Блэкджек',
+    players: 85,
+    pvp: false,
+    image: 'assets/case_millionaire.jpg'
+  },
+  {
+    id: 'mansion',
+    title: 'Особняк',
+    players: 139,
+    pvp: false,
+    image: 'assets/grave.jpg'
+  },
+  {
+    id: 'arena',
+    title: 'Арена',
+    players: 95,
+    pvp: true,
+    image: 'assets/farming.jpg'
+  }
+];
+
+export const TASKS = [
+  { id: 't_sub_news', title: 'Подписаться на новости GIFT MONEY', reward: 25, icon: 'news' },
+  { id: 't_sub_chat', title: 'Вступить в чат игроков', reward: 25, icon: 'chat' },
+  { id: 't_play_3', title: 'Сыграть 3 любые игры', reward: 40, icon: 'game' },
+  { id: 't_ton', title: 'Подключить TON-кошелек', reward: 50, icon: 'ton' },
+  { id: 't_invite', title: 'Пригласить друга по ссылке', reward: 100, icon: 'ref' }
+];
+
+export const LEADERBOARD = [
+  { name: 'CryptoWhale', level: 18, stars: 48200, avatar: 'CW' },
+  { name: 'PepeKing', level: 15, stars: 31450, avatar: 'PK' },
+  { name: 'DarkStar', level: 14, stars: 22900, avatar: 'DS' },
+  { name: 'TonHunter', level: 11, stars: 14300, avatar: 'TH' },
+  { name: 'Semyon_Pro', level: 9, stars: 9850, avatar: 'SP' },
+  { name: 'GiftMaster', level: 8, stars: 6420, avatar: 'GM' },
+  { name: 'LuckyFrog', level: 6, stars: 3190, avatar: 'LF' }
+];
+
+export function getGiftById(id) {
+  return GIFTS.find((g) => g.id === id) || GIFTS[0];
+}
