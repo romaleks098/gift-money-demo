@@ -97,6 +97,12 @@ function mountUpgrade(root, onBack, opts = {}) {
   let searchTarget = '';
   let searchInv = '';
   let spinTimer = null;
+  let tickTimers = [];
+
+  const clearTickTimers = () => {
+    tickTimers.forEach(clearTimeout);
+    tickTimers = [];
+  };
 
   const ensureValidTarget = (baseValue) => {
     const curTarget = getGiftById(targetGiftId);
@@ -106,7 +112,28 @@ function mountUpgrade(root, onBack, opts = {}) {
     }
   };
 
-  const render = (statusMsg = '') => {
+  const calcMetrics = (baseValue, targetStars) => {
+    const chance = Math.min(82, Math.max(4, Math.round((baseValue / targetStars) * 92)));
+    const mult = (targetStars / Math.max(1, baseValue)).toFixed(2);
+    const conicCss = modeOver
+      ? `conic-gradient(#14182D 0% ${100 - chance}%, #F59E0B ${100 - chance}% 100%)`
+      : `conic-gradient(#F59E0B 0% ${chance}%, #14182D ${chance}% 100%)`;
+    return { chance, mult, conicCss };
+  };
+
+  const ticksSvg = `<svg class="upg-radar-ticks-svg" viewBox="0 0 264 264" aria-hidden="true">${Array.from({ length: 60 }, (_, i) => {
+    const a = (i * 6 * Math.PI) / 180;
+    const isMajor = i % 5 === 0;
+    const r1 = isMajor ? 118 : 122;
+    const r2 = 128;
+    const x1 = (132 + r1 * Math.cos(a)).toFixed(1);
+    const y1 = (132 + r1 * Math.sin(a)).toFixed(1);
+    const x2 = (132 + r2 * Math.cos(a)).toFixed(1);
+    const y2 = (132 + r2 * Math.sin(a)).toFixed(1);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isMajor ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.14)'}" stroke-width="${isMajor ? 2 : 1.2}" stroke-linecap="round"/>`;
+  }).join('')}</svg>`;
+
+  const render = (statusMsg = '', statusTone = '') => {
     const s = getState();
     const selectedItem = s.inventory.find((i) => i.uid === useInventoryUid) || null;
     if (useInventoryUid && !selectedItem) useInventoryUid = null;
@@ -114,11 +141,7 @@ function mountUpgrade(root, onBack, opts = {}) {
     const baseValue = selectedItem ? getGiftById(selectedItem.giftId).stars : stakeStars;
     ensureValidTarget(baseValue);
     const targetGift = getGiftById(targetGiftId);
-    const chance = Math.min(82, Math.max(4, Math.round((baseValue / targetGift.stars) * 92)));
-    const mult = (targetGift.stars / Math.max(1, baseValue)).toFixed(2);
-    const conicCss = modeOver
-      ? `conic-gradient(#14182D 0% ${100 - chance}%, #F59E0B ${100 - chance}% 100%)`
-      : `conic-gradient(#F59E0B 0% ${chance}%, #14182D ${chance}% 100%)`;
+    const { chance, mult, conicCss } = calcMetrics(baseValue, targetGift.stars);
 
     const targetsList = GIFTS.filter((g) => {
       if (g.stars <= baseValue) return false;
@@ -147,8 +170,12 @@ function mountUpgrade(root, onBack, opts = {}) {
                 ? `${giftSvg(selectedItem.giftId, 78)}
                    <strong>${getGiftById(selectedItem.giftId).name}</strong>
                    <span class="text-gold">${getGiftById(selectedItem.giftId).stars} ★</span>`
-                : `<div class="upg-chevron-stack down"><span>⌄</span><span>⌄</span><span>⌄</span></div>
-                   <strong class="text-gold" style="font-size:20px">${stakeStars} ★</strong>`
+                : `<svg class="upg-chevron-svg" width="46" height="46" viewBox="0 0 46 46" fill="none" aria-hidden="true">
+                     <path d="M12 10L23 19L34 10" stroke="#F59E0B" stroke-opacity="0.32" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+                     <path d="M10 18L23 28L36 18" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                     <path d="M8 26L23 37L38 26" stroke="#FBBF24" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                   </svg>
+                   <strong class="text-gold" id="upg-stake-val" style="font-size:22px">${stakeStars} ★</strong>`
             }
           </div>
           <div class="upg-balance-slider">
@@ -160,19 +187,26 @@ function mountUpgrade(root, onBack, opts = {}) {
 
         <!-- Center Radar Wheel -->
         <div class="upg-radar-col">
-          <div class="upg-radar-wrap">
-            <div class="upg-radar-ticks"></div>
+          <div class="upg-radar-wrap" id="upg-radar-wrap">
+            ${ticksSvg}
             <div class="upg-radar-disc" id="upg-wheel" style="transform:rotate(${wheelDeg}deg);background:${conicCss}"></div>
             <div class="upg-radar-inner">
-              <span class="upg-chance-num">${chance}%</span>
-              <span class="muted" style="font-size:11px">шанс • x${mult}</span>
-              ${statusMsg ? `<span class="upg-status-line">${statusMsg}</span>` : ''}
+              <span class="upg-chance-num" id="upg-chance-num">${chance}%</span>
+              <span class="muted" id="upg-mult-val" style="font-size:11px">шанс • x${mult}</span>
+              <span class="upg-status-line ${statusTone}" id="upg-status">${escapeHtml(statusMsg)}</span>
             </div>
-            <div class="upg-bottom-arrow">▲</div>
+            <div class="upg-bottom-arrow" aria-hidden="true">
+              <svg width="24" height="20" viewBox="0 0 24 20" fill="none">
+                <path d="M12 2L22 18H2L12 2Z" fill="#FDE047" stroke="#0F1221" stroke-width="2" stroke-linejoin="round"/>
+              </svg>
+            </div>
           </div>
 
           <button type="button" class="btn-rubup-primary upg-go-btn" id="upg-spin-btn" ${spinning ? 'disabled' : ''}>
-            ${spinning ? 'Улучшаем...' : `⌃ Улучшить (${baseValue} ★)`}
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3.5 10L8 5.5L12.5 10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>${spinning ? 'Улучшаем...' : `Улучшить (${baseValue} ★)`}</span>
           </button>
         </div>
 
@@ -185,7 +219,11 @@ function mountUpgrade(root, onBack, opts = {}) {
             <span class="text-gold" style="font-weight:800">${targetGift.stars.toLocaleString('ru-RU')} ★</span>
           </div>
           <div class="upg-presets-row">
-            <button type="button" class="upg-pre-btn" id="upg-flip-btn" title="Сторона сектора">⇄</button>
+            <button type="button" class="upg-pre-btn ${modeOver ? 'active' : ''}" id="upg-flip-btn" title="Сторона сектора">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2 5.5H13M13 5.5L10 2.5M13 5.5L10 8.5M14 10.5H3M3 10.5L6 7.5M3 10.5L6 13.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
             <button type="button" class="upg-pre-btn upg-pre-m" data-m="2">×2</button>
             <button type="button" class="upg-pre-btn upg-pre-m" data-m="4">×4</button>
             <button type="button" class="upg-pre-btn upg-pre-m" data-m="8">×8</button>
@@ -250,11 +288,29 @@ function mountUpgrade(root, onBack, opts = {}) {
 
     const slider = root.querySelector('#upg-bal-slider');
     const numIn = root.querySelector('#upg-bal-num');
+    const applyStakeLive = (val) => {
+      stakeStars = val;
+      if (numIn) numIn.value = String(stakeStars);
+      if (slider) slider.value = String(Math.min(Math.max(100, getState().stars), stakeStars));
+      const stakeEl = root.querySelector('#upg-stake-val');
+      if (stakeEl) stakeEl.textContent = `${stakeStars} ★`;
+      ensureValidTarget(stakeStars);
+      const tGift = getGiftById(targetGiftId);
+      const m = calcMetrics(stakeStars, tGift.stars);
+      const chEl = root.querySelector('#upg-chance-num');
+      const muEl = root.querySelector('#upg-mult-val');
+      const whEl = root.querySelector('#upg-wheel');
+      const btnSpan = root.querySelector('#upg-spin-btn span');
+      if (chEl) chEl.textContent = `${m.chance}%`;
+      if (muEl) muEl.textContent = `шанс • x${m.mult}`;
+      if (whEl) whEl.style.background = m.conicCss;
+      if (btnSpan) btnSpan.textContent = `Улучшить (${stakeStars} ★)`;
+    };
+
     if (slider) {
       slider.oninput = () => {
         if (spinning) return;
-        stakeStars = Math.max(1, Number(slider.value) || 10);
-        if (numIn) numIn.value = String(stakeStars);
+        applyStakeLive(Math.max(1, Number(slider.value) || 10));
       };
       slider.onchange = () => render();
     }
@@ -269,6 +325,7 @@ function mountUpgrade(root, onBack, opts = {}) {
     const clearInv = root.querySelector('#upg-clear-inv');
     if (clearInv) {
       clearInv.onclick = () => {
+        if (spinning) return;
         useInventoryUid = null;
         render();
       };
@@ -309,6 +366,7 @@ function mountUpgrade(root, onBack, opts = {}) {
     });
 
     root.querySelector('#upg-inv-search').oninput = (e) => {
+      if (spinning) return;
       searchInv = e.target.value;
       render();
       const el = root.querySelector('#upg-inv-search');
@@ -319,6 +377,7 @@ function mountUpgrade(root, onBack, opts = {}) {
     };
 
     root.querySelector('#upg-target-search').oninput = (e) => {
+      if (spinning) return;
       searchTarget = e.target.value;
       render();
       const el = root.querySelector('#upg-target-search');
@@ -372,11 +431,43 @@ function mountUpgrade(root, onBack, opts = {}) {
       }
 
       // Bottom pointer sits at 180deg clockwise from 12 o'clock
-      wheelDeg += 1080 + ((180 - targetAngle - (wheelDeg % 360) + 360) % 360);
-      playSound('tick');
-      render('Крутим...');
+      wheelDeg += 1440 + ((180 - targetAngle - (wheelDeg % 360) + 360) % 360);
+
+      // Mutate existing DOM in-place so #upg-wheel keeps its CSS transition
+      const wrapEl = root.querySelector('#upg-radar-wrap');
+      const wheelEl = root.querySelector('#upg-wheel');
+      const statusEl = root.querySelector('#upg-status');
+      const spinBtn = root.querySelector('#upg-spin-btn');
+      if (spinBtn) {
+        spinBtn.disabled = true;
+        const label = spinBtn.querySelector('span');
+        if (label) label.textContent = 'Улучшаем...';
+      }
+      if (statusEl) {
+        statusEl.textContent = 'Крутим...';
+        statusEl.className = 'upg-status-line';
+      }
+      root
+        .querySelectorAll('#upg-bal-slider, #upg-bal-num, #upg-clear-inv, #upg-inv-search, #upg-target-search, .upg-pre-btn, .upg-item-card')
+        .forEach((el) => {
+          el.disabled = true;
+        });
+
+      requestAnimationFrame(() => {
+        if (wrapEl) wrapEl.classList.add('spinning');
+        if (wheelEl) {
+          void wheelEl.offsetWidth;
+          wheelEl.style.transform = `rotate(${wheelDeg}deg)`;
+        }
+      });
+
+      clearTickTimers();
+      [40, 130, 230, 340, 470, 620, 790, 980, 1200, 1450, 1740, 2080, 2480, 2940, 3450].forEach((ms) => {
+        tickTimers.push(setTimeout(() => playSound('tick'), ms));
+      });
 
       spinTimer = setTimeout(() => {
+        clearTickTimers();
         spinning = false;
         if (win) {
           addGift(targetGift.id, 'Успешный апгрейд');
@@ -384,13 +475,13 @@ function mountUpgrade(root, onBack, opts = {}) {
           playSound('bigwin');
           haptic('success');
           showToast(`Апгрейд успешен! Выпал ${targetGift.name}`);
-          render(`Выпало: ${targetGift.name}!`);
+          render(`Выпало: ${targetGift.name}!`, 'win');
         } else {
           recordBetResult('Апгрейд', baseValue, 0, 0);
           playSound('lose');
           haptic('error');
           showToast('Апгрейд не прошёл', 'error');
-          render('Не повезло');
+          render('Не повезло', 'lose');
         }
       }, 3900);
     };
@@ -399,6 +490,7 @@ function mountUpgrade(root, onBack, opts = {}) {
   render();
   return () => {
     if (spinTimer) clearTimeout(spinTimer);
+    clearTickTimers();
   };
 }
 
@@ -2400,7 +2492,7 @@ function mountArena(root, onBack) {
         <div class="rubup-right-stage" style="display:flex;flex-direction:column;align-items:center;justify-content:center">
           <div class="wheel-wrap" style="width:250px;height:250px">
             <div class="wheel-pointer"></div>
-            <div class="wheel-disc" style="transform:rotate(${wheelDeg}deg)">
+            <div class="wheel-disc" id="ar-wheel" style="transform:rotate(${wheelDeg}deg)">
               ${buildArenaSvg(allPlayers, totalPot)}
             </div>
             <div class="wheel-center">
@@ -2408,7 +2500,7 @@ function mountArena(root, onBack) {
               <span class="muted" style="font-size:10px">БАНК</span>
             </div>
           </div>
-          <div style="font-weight:800;text-align:center;margin-top:6px">${msg}</div>
+          <div id="ar-status" style="font-weight:800;text-align:center;margin-top:6px">${msg}</div>
         </div>
       </div>
     `;
@@ -2447,7 +2539,24 @@ function mountArena(root, onBack) {
 
       wheelDeg += 1440 + ((360 - winMidDeg - (wheelDeg % 360) + 360) % 360);
       playSound('tick');
-      render('Колесо арены вращается...');
+
+      const arWheel = root.querySelector('#ar-wheel');
+      const arStatus = root.querySelector('#ar-status');
+      const arSpinBtn = root.querySelector('#ar-spin-btn');
+      if (arSpinBtn) {
+        arSpinBtn.disabled = true;
+        arSpinBtn.textContent = 'Розыгрыш банка...';
+      }
+      if (arStatus) arStatus.textContent = 'Колесо арены вращается...';
+      root.querySelectorAll('#ar-join-btn, #ar-half, #ar-dbl, #ar-bet-in').forEach((el) => {
+        el.disabled = true;
+      });
+      requestAnimationFrame(() => {
+        if (arWheel) {
+          void arWheel.offsetWidth;
+          arWheel.style.transform = `rotate(${wheelDeg}deg)`;
+        }
+      });
 
       timer = setTimeout(() => {
         spinning = false;
