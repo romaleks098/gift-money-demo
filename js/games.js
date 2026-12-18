@@ -937,6 +937,8 @@ function mountRocket(root, onBack) {
   let lastTs = performance.now();
   let flyStartTs = 0;
   let particles = [];
+  let lastRocketPos = { x: 80, y: 260, ang: -0.34 };
+  let flyAway = { active: false, x: 0, y: 0, vx: 0, vy: 0, ang: -0.4, t: 0 };
 
   const stars = Array.from({ length: 42 }, () => ({
     x: Math.random(),
@@ -1084,10 +1086,12 @@ function mountRocket(root, onBack) {
     c.scale(dpr, dpr);
     c.clearRect(0, 0, w, h);
 
+    const now = performance.now();
+    const starMul = phase === 'flying' ? 1.4 : phase === 'crashed' ? 0.45 : 0;
     stars.forEach((s) => {
-      if (phase === 'flying') {
-        s.x -= s.s * dt * 1.4;
-        s.y += s.s * dt * 0.6;
+      if (starMul > 0) {
+        s.x -= s.s * dt * starMul;
+        s.y += s.s * dt * (starMul * 0.42);
       }
       if (s.x < 0) s.x = 1;
       if (s.y > 1) s.y = 0;
@@ -1114,7 +1118,8 @@ function mountRocket(root, onBack) {
 
     if (phase === 'waiting') {
       const rx = 80;
-      const ry = h - 44;
+      const ry = h - 44 + Math.sin(now * 0.005) * 3.5;
+      drawFlame(c, rx, ry, -0.26, 0.45, now);
       c.save();
       c.translate(rx, ry);
       c.rotate(-0.26);
@@ -1148,7 +1153,11 @@ function mountRocket(root, onBack) {
       const padL = 40;
       const padB = h - 34;
       const px = padL + progress * (w - 100);
-      const py = padB - Math.pow(progress, 0.78) * (h - 90);
+      const basePy = padB - Math.pow(progress, 0.78) * (h - 90);
+      const hoverBob = phase === 'flying' ? Math.sin(now * 0.008) * 3 * Math.min(1, progress * 2) : 0;
+      const py = basePy + hoverBob;
+      const ctrlX = (padL + px) * 0.55;
+      const ctrlY = padB;
 
       const col = phase === 'crashed' ? '#FF4757' : '#818CF8';
       const grad = c.createLinearGradient(0, py, 0, padB);
@@ -1157,28 +1166,39 @@ function mountRocket(root, onBack) {
 
       c.beginPath();
       c.moveTo(padL, padB);
-      c.quadraticCurveTo((padL + px) * 0.55, padB, px, py);
+      c.quadraticCurveTo(ctrlX, ctrlY, px, py);
       c.lineTo(px, padB);
       c.closePath();
       c.fillStyle = grad;
       c.fill();
 
+      c.save();
       c.beginPath();
       c.moveTo(padL, padB);
-      c.quadraticCurveTo((padL + px) * 0.55, padB, px, py);
+      c.quadraticCurveTo(ctrlX, ctrlY, px, py);
       c.strokeStyle = col;
       c.lineWidth = 4;
+      c.shadowColor = phase === 'crashed' ? 'rgba(255,71,87,0.55)' : 'rgba(129,140,248,0.65)';
+      c.shadowBlur = 12;
       c.stroke();
+      c.restore();
+
+      const rawAng = Math.atan2(py - ctrlY, px - ctrlX);
+      const ang = Math.max(-0.68, Math.min(-0.20, rawAng));
 
       if (phase === 'flying') {
+        lastRocketPos = { x: px, y: py, ang };
+        const exhaustCols = ['#FEF08A', '#F97316', '#818CF8'];
+        const nozX = px - Math.cos(ang) * 34;
+        const nozY = py - Math.sin(ang) * 34;
         particles.push({
-          x: px - 12,
-          y: py + 6,
-          vx: -60 - Math.random() * 50,
-          vy: 20 + Math.random() * 35,
-          life: 0.4,
-          col: '#F59E0B',
-          r: 4
+          x: nozX + (Math.random() - 0.5) * 4,
+          y: nozY + (Math.random() - 0.5) * 4,
+          vx: -Math.cos(ang) * (75 + Math.random() * 55) + (Math.random() - 0.5) * 24,
+          vy: -Math.sin(ang) * (75 + Math.random() * 55) + (Math.random() - 0.5) * 24,
+          life: 0.42 + Math.random() * 0.15,
+          col: exhaustCols[Math.floor(Math.random() * exhaustCols.length)],
+          r: 2.5 + Math.random() * 2.5
         });
       }
       for (let i = particles.length - 1; i >= 0; i--) {
@@ -1198,8 +1218,7 @@ function mountRocket(root, onBack) {
       c.globalAlpha = 1;
 
       if (phase === 'flying') {
-        const ang = -0.34 - progress * 0.22;
-        drawFlame(c, px, py, ang, 0.9);
+        drawFlame(c, px, py, ang, 0.92, now);
         c.save();
         c.translate(px, py);
         c.rotate(ang);
@@ -1207,6 +1226,17 @@ function mountRocket(root, onBack) {
           c.drawImage(rocketImg, -42, -25, 84, 50);
         }
         c.restore();
+      } else if (phase === 'crashed' && flyAway.active) {
+        if (flyAway.x > -140 && flyAway.x < w + 140 && flyAway.y > -140 && flyAway.y < h + 140) {
+          drawFlame(c, flyAway.x, flyAway.y, flyAway.ang, 1.35, now);
+          c.save();
+          c.translate(flyAway.x, flyAway.y);
+          c.rotate(flyAway.ang);
+          if (rocketImg.complete && rocketImg.naturalWidth > 0) {
+            c.drawImage(rocketImg, -42, -25, 84, 50);
+          }
+          c.restore();
+        }
       }
 
       c.fillStyle = phase === 'crashed' ? '#FF4757' : '#FFFFFF';
@@ -1357,6 +1387,7 @@ function mountRocket(root, onBack) {
       countdown -= dt;
       if (countdown <= 0) {
         phase = 'flying';
+        flyAway.active = false;
         mult = 1.0;
         flyStartTs = now;
         particles = [];
@@ -1385,6 +1416,15 @@ function mountRocket(root, onBack) {
       if (mult >= crashAt) {
         phase = 'crashed';
         mult = crashAt;
+        flyAway = {
+          active: true,
+          x: lastRocketPos.x,
+          y: lastRocketPos.y,
+          vx: 380,
+          vy: -290,
+          ang: lastRocketPos.ang - 0.12,
+          t: 0
+        };
         history.unshift(crashAt);
         if (myActiveBet > 0) {
           recordBetResult('Ракетка', myActiveBet, 0, 0);
@@ -1400,9 +1440,33 @@ function mountRocket(root, onBack) {
         updateActionButton();
       }
     } else if (phase === 'crashed') {
+      if (flyAway.active) {
+        flyAway.t += dt;
+        flyAway.vx += 950 * dt;
+        flyAway.vy -= 700 * dt;
+        flyAway.x += flyAway.vx * dt;
+        flyAway.y += flyAway.vy * dt;
+        flyAway.ang = Math.atan2(flyAway.vy, flyAway.vx);
+
+        const nozX = flyAway.x - Math.cos(flyAway.ang) * 38;
+        const nozY = flyAway.y - Math.sin(flyAway.ang) * 38;
+        const turboCols = ['#FEF08A', '#F97316', '#EF4444', '#818CF8'];
+        for (let k = 0; k < 2; k++) {
+          particles.push({
+            x: nozX + (Math.random() - 0.5) * 6,
+            y: nozY + (Math.random() - 0.5) * 6,
+            vx: -Math.cos(flyAway.ang) * (150 + Math.random() * 120) + (Math.random() - 0.5) * 50,
+            vy: -Math.sin(flyAway.ang) * (150 + Math.random() * 120) + (Math.random() - 0.5) * 50,
+            life: 0.45 + Math.random() * 0.2,
+            col: turboCols[Math.floor(Math.random() * turboCols.length)],
+            r: 3 + Math.random() * 3
+          });
+        }
+      }
       countdown -= dt;
       if (countdown <= 0) {
         phase = 'waiting';
+        flyAway.active = false;
         countdown = 5.0;
         mult = 1.0;
         genBots();
