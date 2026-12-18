@@ -3383,9 +3383,51 @@ button {
 
 .rubup-footer-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 14px;
   font-size: 12px;
   color: var(--text-secondary);
+}
+
+.footer-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.footer-link-btn:hover {
+  color: #E2E8F0;
+  text-decoration: underline;
+}
+
+.fair-modal-field {
+  margin-bottom: 10px;
+}
+
+.fair-hash-box {
+  background: #0B0E1A;
+  border: 1px solid rgba(99, 102, 241, 0.28);
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  color: #A5B4FC;
+  word-break: break-all;
+}
+
+.fair-client-input {
+  width: 100%;
+  background: #0B0E1A;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 13px;
+  color: #F8FAFC;
 }
 
 /* Cases RubUP Toolbar & Grid */
@@ -4734,7 +4776,11 @@ button {
   }
 
   .app-shell {
-    padding-bottom: 132px;
+    padding-bottom: 156px;
+  }
+
+  body.in-game .chat-mini-bar {
+    display: none;
   }
 
   .bottom-dock {
@@ -4780,6 +4826,12 @@ button {
 
   .rubup-2col > .rubup-left-panel {
     gap: 8px;
+  }
+
+  .rubup-2col > .rubup-left-panel > .btn-rubup-primary {
+    order: -1;
+    padding: 13px 16px;
+    font-size: 15px;
   }
 
   .upgrade-3col > :nth-child(2) {

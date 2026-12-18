@@ -187,7 +187,7 @@ export const GAMES = [
     featured: true,
     isLiveSports: true,
     isTab: 'sports',
-    image: 'assets/sports.png'
+    image: 'assets/sports.jpg'
   },
   {
     id: 'upgrade',

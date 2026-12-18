@@ -45,7 +45,77 @@ function renderGameHeader(title, gameId = 'game') {
   `;
 }
 
-function bindHeaderActions(root, onBack) {
+function openFairModal(gameTitle, gameId, fairBtn) {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+  const seedKey = 'gm_client_seed';
+  const nonceKey = 'gm_fair_nonce';
+  let clientSeed = localStorage.getItem(seedKey) || 'gift_money_client_777';
+  let nonce = Number(localStorage.getItem(nonceKey) || '1');
+  let serverHash = fairBtn?.dataset?.hash || generateFairHash(gameId);
+
+  const renderFairModal = () => {
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" id="fair-backdrop">
+        <div class="modal-sheet rubup-modal-card">
+          <div class="modal-header">
+            <div class="modal-title">Честная игра • ${escapeHtml(gameTitle)}</div>
+            <button type="button" class="back-pill-btn" id="fair-close-btn">✕</button>
+          </div>
+          <p class="muted" style="font-size:12.5px;margin-bottom:12px">
+            Provably Fair: результат раунда определяется сочетанием SHA-256 хэша сервера, вашего Client Seed и счётчика Nonce.
+          </p>
+          <div class="fair-modal-field">
+            <div class="muted" style="font-size:11px;margin-bottom:4px">Server Seed Hash (SHA-256)</div>
+            <div class="fair-hash-box" id="fair-hash-val">#${escapeHtml(serverHash)}</div>
+          </div>
+          <div class="fair-modal-field">
+            <div class="row-between" style="margin-bottom:4px">
+              <span class="muted" style="font-size:11px">Client Seed</span>
+              <span class="muted" style="font-size:11px">Nonce: <strong style="color:#E2E8F0">${nonce}</strong></span>
+            </div>
+            <input type="text" id="fair-client-in" class="fair-client-input" value="${escapeHtml(clientSeed)}" maxlength="40" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+            <button type="button" class="btn-secondary" id="fair-copy-btn">Копировать хэш</button>
+            <button type="button" class="btn-rubup-primary" id="fair-rotate-btn">Сменить сид</button>
+          </div>
+        </div>
+      </div>
+    `;
+    const close = () => { modalRoot.innerHTML = ''; };
+    modalRoot.querySelector('#fair-close-btn').onclick = close;
+    modalRoot.querySelector('#fair-backdrop').onclick = (e) => {
+      if (e.target.id === 'fair-backdrop') close();
+    };
+    const clientIn = modalRoot.querySelector('#fair-client-in');
+    clientIn.onchange = () => {
+      clientSeed = (clientIn.value || '').trim() || 'gift_money_client_777';
+      localStorage.setItem(seedKey, clientSeed);
+    };
+    modalRoot.querySelector('#fair-copy-btn').onclick = () => {
+      playSound('click');
+      navigator.clipboard?.writeText(serverHash).catch(() => {});
+      showToast('Хэш скопирован');
+    };
+    modalRoot.querySelector('#fair-rotate-btn').onclick = () => {
+      playSound('click');
+      haptic('light');
+      clientSeed = (clientIn.value || '').trim() || `seed_${Math.random().toString(36).slice(2, 8)}`;
+      nonce += 1;
+      serverHash = generateFairHash(`${gameId}_${nonce}`);
+      localStorage.setItem(seedKey, clientSeed);
+      localStorage.setItem(nonceKey, String(nonce));
+      if (fairBtn) fairBtn.dataset.hash = serverHash;
+      showToast('Сид обновлён');
+      renderFairModal();
+    };
+  };
+
+  renderFairModal();
+}
+
+function bindHeaderActions(root, onBack, gameTitle = 'Игра', gameId = 'game') {
   const backBtn = root.querySelector('#game-back-btn');
   if (backBtn) {
     backBtn.onclick = () => {
@@ -57,7 +127,8 @@ function bindHeaderActions(root, onBack) {
   if (fairBtn) {
     fairBtn.onclick = () => {
       playSound('click');
-      showToast(`Provably Fair SHA-256: #${fairBtn.dataset.hash}`);
+      const resolvedTitle = root.querySelector('.game-title-badge')?.textContent?.trim() || gameTitle;
+      openFairModal(resolvedTitle, gameId, fairBtn);
     };
   }
 }

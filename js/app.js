@@ -22,10 +22,30 @@ function initTelegram() {
   try {
     tg.ready();
     tg.expand();
+    tg.disableVerticalSwipes?.();
     tg.setHeaderColor('#0F1221');
     tg.setBackgroundColor('#0F1221');
+    tg.BackButton?.onClick?.(() => {
+      if (currentGame || currentTab !== 'hub') {
+        navigate('hub');
+      }
+    });
   } catch {
     // Ignore unsupported Telegram WebApp methods
+  }
+}
+
+function syncTelegramBackButton() {
+  const tg = window.Telegram?.WebApp;
+  if (!tg?.BackButton) return;
+  try {
+    if (currentGame || currentTab !== 'hub') {
+      tg.BackButton.show();
+    } else {
+      tg.BackButton.hide();
+    }
+  } catch {
+    // Ignore unsupported Telegram BackButton methods
   }
 }
 
@@ -83,9 +103,11 @@ function navigate(tab, gameId = null, opts = {}) {
   }
   currentTab = tab;
   currentGame = gameId;
+  document.body.classList.toggle('in-game', Boolean(currentGame));
   cleanupActiveGame();
   cleanupSports();
   updateNavActive();
+  syncTelegramBackButton();
 
   const viewRoot = document.getElementById('app-view');
   if (!viewRoot) return;
@@ -111,13 +133,13 @@ function navigate(tab, gameId = null, opts = {}) {
       );
       break;
     case 'earn':
-      renderEarn(viewRoot);
+      renderEarn(viewRoot, (nextTab) => navigate(nextTab));
       break;
     case 'leaders':
       renderLeaders(viewRoot);
       break;
     case 'profile':
-      renderProfile(viewRoot);
+      renderProfile(viewRoot, (nextTab) => navigate(nextTab));
       break;
     case 'hub':
     default:

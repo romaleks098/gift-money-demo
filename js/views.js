@@ -321,15 +321,23 @@ export function renderHub(root, onOpenGame, onNavigateTab) {
 
       <footer class="rubup-footer">
         <div class="rubup-footer-links">
-          <span>Соглашение</span>
-          <span>Конфиденциальность</span>
-          <span>Документы</span>
-          <span>Честная игра</span>
+          <button type="button" class="footer-link-btn" data-info="terms">Соглашение</button>
+          <button type="button" class="footer-link-btn" data-info="privacy">Конфиденциальность</button>
+          <button type="button" class="footer-link-btn" data-info="docs">Документы</button>
+          <button type="button" class="footer-link-btn" data-info="fair">Честная игра</button>
+          <button type="button" class="footer-link-btn" data-info="support">Поддержка</button>
         </div>
         <span class="muted">GIFT MONEY • Telegram Mini App</span>
       </footer>
     </div>
   `;
+
+  root.querySelectorAll('.footer-link-btn').forEach((btn) => {
+    btn.onclick = () => {
+      playSound('click');
+      openInfoModal(btn.dataset.info);
+    };
+  });
 
   root.querySelectorAll('.rubup-game-card').forEach((card) => {
     card.onclick = () => {
@@ -1187,7 +1195,7 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
    =========================== */
 const STREAK_REWARDS = [25, 40, 60, 85, 120, 160, 250];
 
-export function renderEarn(root) {
+export function renderEarn(root, onNavigateTab = null) {
   const s = getState();
   const dailyReady = Date.now() - (s.lastDailyAt || 0) >= 86400000;
   const streakIdx = Math.min(6, s.dailyStreak || 0);
@@ -1204,6 +1212,7 @@ export function renderEarn(root) {
   root.innerHTML = `
     <div class="section-header">
       <div class="section-title">Задания и Адвент</div>
+      ${onNavigateTab ? '<button type="button" class="back-pill-btn" id="earn-leaders-btn" style="font-size:12px;padding:6px 12px">🏆 Бонусы и Топ</button>' : ''}
     </div>
 
     <div class="panel-card">
@@ -1271,6 +1280,14 @@ export function renderEarn(root) {
     </div>
   `;
 
+  const earnLeadBtn = root.querySelector('#earn-leaders-btn');
+  if (earnLeadBtn && onNavigateTab) {
+    earnLeadBtn.onclick = () => {
+      playSound('click');
+      onNavigateTab('leaders');
+    };
+  }
+
   root.querySelector('#daily-claim-btn').onclick = () => {
     if (Date.now() - (s.lastDailyAt || 0) < 86400000) return;
     const reward = STREAK_REWARDS[Math.min(6, s.dailyStreak || 0)];
@@ -1281,7 +1298,7 @@ export function renderEarn(root) {
     playSound('win');
     haptic('success');
     showToast(`Бонус +${reward} ★ начислен!`);
-    renderEarn(root);
+    renderEarn(root, onNavigateTab);
   };
 
   root.querySelector('#copy-ref-btn').onclick = async () => {
@@ -1311,7 +1328,7 @@ export function renderEarn(root) {
       playSound('win');
       haptic('success');
       showToast(`Задание выполнено! +${task.reward} ★`);
-      renderEarn(root);
+      renderEarn(root, onNavigateTab);
     };
   });
 }
@@ -1405,11 +1422,12 @@ export function renderLeaders(root) {
    =========================== */
 let profileHistTab = 'bets';
 
-export function renderProfile(root) {
+export function renderProfile(root, onNavigateTab = null) {
   const s = getState();
   root.innerHTML = `
     <div class="section-header">
       <div class="section-title">Профиль</div>
+      ${onNavigateTab ? '<button type="button" class="back-pill-btn" id="prof-leaders-btn" style="font-size:12px;padding:6px 12px">🏆 Топ и VIP</button>' : ''}
     </div>
 
     <div class="panel-card row-between">
@@ -1514,21 +1532,29 @@ export function renderProfile(root) {
     </div>
   `;
 
+  const profLeadBtn = root.querySelector('#prof-leaders-btn');
+  if (profLeadBtn && onNavigateTab) {
+    profLeadBtn.onclick = () => {
+      playSound('click');
+      onNavigateTab('leaders');
+    };
+  }
+
   root.querySelector('#prof-dep-btn').onclick = () => {
     playSound('click');
-    openCashierModal('deposit', () => renderProfile(root));
+    openCashierModal('deposit', () => renderProfile(root, onNavigateTab));
   };
 
   root.querySelector('#prof-wd-btn').onclick = () => {
     playSound('click');
-    openCashierModal('withdraw', () => renderProfile(root));
+    openCashierModal('withdraw', () => renderProfile(root, onNavigateTab));
   };
 
   root.querySelectorAll('.prof-htab').forEach((btn) => {
     btn.onclick = () => {
       profileHistTab = btn.dataset.ht;
       playSound('click');
-      renderProfile(root);
+      renderProfile(root, onNavigateTab);
     };
   });
 
@@ -1546,7 +1572,7 @@ export function renderProfile(root) {
       playSound('win');
       haptic('success');
       showToast(`Промокод ${code} активирован! +${bonus} ★`);
-      renderProfile(root);
+      renderProfile(root, onNavigateTab);
     } else {
       showToast('Неверный промокод (попробуйте GIFTMONEY)', 'error');
     }
@@ -1554,7 +1580,7 @@ export function renderProfile(root) {
 
   root.querySelector('#prof-reset-btn').onclick = () => {
     resetDemoState();
-    renderProfile(root);
+    renderProfile(root, onNavigateTab);
   };
 }
 
@@ -1934,6 +1960,57 @@ export function openCashierModal(initialTab = 'deposit', onDone = null) {
   };
 
   render();
+}
+
+export function openInfoModal(topic = 'terms') {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+  const topics = {
+    terms: {
+      title: 'Пользовательское соглашение',
+      body: 'GIFT MONEY — развлекательная платформа с мини-играми, кейсами NFT-подарков Telegram и спортивными прогнозами в внутриигровых звёздах ★. Участие доступно пользователям старше 18 лет.'
+    },
+    privacy: {
+      title: 'Политика конфиденциальности',
+      body: 'Приложение использует публичный профиль Telegram WebApp (ID, имя, юзернейм) для идентификации аккаунта, сохранения инвентаря и истории ставок. Привязка TON-кошелька осуществляется по вашему явному подтверждению.'
+    },
+    docs: {
+      title: 'Правила и документы',
+      body: 'Все вероятности выпадения в кейсах открыты и указаны в карточке каждого кейса (иконка ⓘ). Внутриигровые звёзды ★ и выигранные NFT-подарки доступны к обмену и выводу в разделе Кассы.'
+    },
+    fair: {
+      title: 'Честная игра (Provably Fair)',
+      body: 'Каждый раунд мини-игр и открытие кейса формируется с использованием криптографического SHA-256 хэша (Server Seed Hash + Client Seed + Nonce). Вы можете проверить и сменить свой Client Seed в окне «Fair» внутри любой игры.'
+    },
+    support: {
+      title: 'Поддержка GIFT MONEY',
+      body: 'Если возникли вопросы по пополнению Stars/TON, выводу подарков или работе мини-игр, напишите в официальную поддержку в Telegram — отвечаем 24/7.'
+    }
+  };
+  const info = topics[topic] || topics.terms;
+  modalRoot.innerHTML = `
+    <div class="modal-backdrop" id="info-backdrop">
+      <div class="modal-sheet rubup-modal-card">
+        <div class="modal-header">
+          <div class="modal-title">${info.title}</div>
+          <button type="button" class="back-pill-btn" id="info-close-btn">✕</button>
+        </div>
+        <p style="font-size:13.5px;line-height:1.55;color:#CBD5E1;margin:6px 0 14px">${info.body}</p>
+        ${
+          topic === 'support'
+            ? '<a class="btn-rubup-primary" href="https://t.me/GiftMoneyDemoBot" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-bottom:8px">Написать в Telegram-бот</a>'
+            : ''
+        }
+        <button type="button" class="btn-secondary" id="info-ok-btn" style="width:100%">Понятно</button>
+      </div>
+    </div>
+  `;
+  const close = () => { modalRoot.innerHTML = ''; };
+  modalRoot.querySelector('#info-close-btn').onclick = close;
+  modalRoot.querySelector('#info-ok-btn').onclick = close;
+  modalRoot.querySelector('#info-backdrop').onclick = (e) => {
+    if (e.target.id === 'info-backdrop') close();
+  };
 }
 
 export function openDepositModal() {
