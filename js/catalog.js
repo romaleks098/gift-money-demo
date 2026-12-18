@@ -172,28 +172,11 @@ export const LIVE_DROPS_INIT = [
 
 export const GAMES = [
   {
-    id: 'ufc',
-    title: 'UFC Бой',
-    players: 1428,
-    pvp: true,
-    featured: true,
-    image: 'assets/ufc.jpg'
-  },
-  {
-    id: 'sports',
-    title: 'Спорт',
-    players: 1640,
-    pvp: false,
-    featured: true,
-    isLiveSports: true,
-    isTab: 'sports',
-    image: 'assets/sports.jpg'
-  },
-  {
     id: 'upgrade',
     title: 'Апгрейд',
     players: 912,
     pvp: false,
+    featured: true,
     image: 'assets/upgrade.jpg'
   },
   {
@@ -211,18 +194,36 @@ export const GAMES = [
     image: 'assets/spin.jpg'
   },
   {
+    id: 'sports',
+    title: 'Спорт',
+    players: 1640,
+    pvp: false,
+    featured: true,
+    isLiveSports: true,
+    isTab: 'sports',
+    image: 'assets/sports.jpg'
+  },
+  {
+    id: 'ufc',
+    title: 'UFC Бой',
+    players: 1428,
+    pvp: true,
+    featured: true,
+    image: 'assets/ufc.jpg'
+  },
+  {
+    id: 'mansion',
+    title: 'Особняк',
+    players: 139,
+    pvp: false,
+    image: 'assets/grave.jpg'
+  },
+  {
     id: 'mines',
     title: 'Мины',
     players: 173,
     pvp: false,
     image: 'assets/mines.jpg'
-  },
-  {
-    id: 'plinko',
-    title: 'Plinko',
-    players: 234,
-    pvp: false,
-    image: 'assets/strike.jpg'
   },
   {
     id: 'blackjack',
@@ -232,11 +233,11 @@ export const GAMES = [
     image: 'assets/case_millionaire.jpg'
   },
   {
-    id: 'mansion',
-    title: 'Особняк',
-    players: 139,
+    id: 'plinko',
+    title: 'Plinko',
+    players: 234,
     pvp: false,
-    image: 'assets/grave.jpg'
+    image: 'assets/strike.jpg'
   },
   {
     id: 'arena',

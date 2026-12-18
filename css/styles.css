@@ -3893,17 +3893,25 @@ button {
 
 /* 2. Storm 6x5 Slot (RubUP / Sweet Bonanza Style) */
 .storm-stage {
-  background: radial-gradient(circle at 50% 25%, #6D28D9 0%, #3B0764 46%, #13092D 100%);
-  border: 1px solid rgba(168, 85, 247, 0.42);
+  background:
+    linear-gradient(180deg, rgba(44, 16, 86, 0.18) 0%, rgba(28, 10, 56, 0.34) 100%),
+    url('../assets/storm_bg.jpg') center/cover no-repeat,
+    radial-gradient(circle at 50% 25%, #6D28D9 0%, #3B0764 46%, #13092D 100%);
+  border: 1.5px solid rgba(196, 181, 253, 0.45);
   border-radius: 22px;
   padding: 14px;
-  box-shadow: inset 0 0 60px rgba(192, 132, 252, 0.14);
+  box-shadow: 0 18px 46px rgba(10, 6, 28, 0.55), inset 0 0 60px rgba(192, 132, 252, 0.18);
+  position: relative;
+  overflow: hidden;
 }
 
 .storm-stage.freespins {
-  background: radial-gradient(circle at 50% 20%, #BE185D 0%, #581C87 48%, #15092B 100%);
-  border-color: rgba(251, 191, 36, 0.55);
-  box-shadow: 0 0 36px rgba(236, 72, 153, 0.25), inset 0 0 60px rgba(251, 191, 36, 0.14);
+  background:
+    linear-gradient(180deg, rgba(190, 24, 93, 0.32) 0%, rgba(88, 28, 135, 0.44) 100%),
+    url('../assets/storm_bg.jpg') center/cover no-repeat,
+    radial-gradient(circle at 50% 20%, #BE185D 0%, #581C87 48%, #15092B 100%);
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: 0 0 42px rgba(236, 72, 153, 0.35), inset 0 0 60px rgba(251, 191, 36, 0.18);
 }
 
 .storm-top-info {
@@ -3980,33 +3988,35 @@ button {
 .storm-grid-6x5 {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 7px;
+  gap: 5px;
   flex: 1;
   max-width: 560px;
-  background: rgba(15, 18, 36, 0.82);
+  background: rgba(34, 24, 62, 0.78);
+  backdrop-filter: blur(8px);
   padding: 10px;
-  border-radius: 18px;
-  border: 1.5px solid rgba(192, 132, 252, 0.24);
-  box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.55);
+  border-radius: 20px;
+  border: 2px solid rgba(216, 180, 254, 0.32);
+  box-shadow: 0 12px 36px rgba(15, 8, 38, 0.55), inset 0 2px 24px rgba(0, 0, 0, 0.42);
 }
 
 .storm-cell {
   aspect-ratio: 1;
   border-radius: 14px;
-  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.08), rgba(11, 14, 28, 0.65));
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: transparent;
+  border: 1px solid transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 4px;
+  padding: 2px;
   position: relative;
-  transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .storm-cell svg {
-  width: 84%;
-  height: 84%;
+  width: 92%;
+  height: 92%;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.45));
 }
 
 .storm-cell.tumble-in {
@@ -4062,22 +4072,43 @@ button {
 }
 
 .storm-side-crystal {
-  width: 92px;
-  padding: 14px 8px;
-  border-radius: 18px;
-  background: rgba(15, 18, 33, 0.72);
-  border: 1px solid rgba(236, 72, 153, 0.5);
+  width: 104px;
+  padding: 12px 8px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 40%, rgba(236, 72, 153, 0.28), rgba(20, 10, 42, 0.48));
+  border: 1px solid rgba(244, 114, 182, 0.45);
+  backdrop-filter: blur(6px);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 4px;
+  gap: 3px;
   font-family: 'Outfit', sans-serif;
+  animation: stormCrystalFloat 3.2s ease-in-out infinite;
+}
+
+@keyframes stormCrystalFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
 }
 
 .storm-side-crystal svg {
-  width: 54px;
-  height: 54px;
+  width: 68px;
+  height: 68px;
+  filter: drop-shadow(0 0 18px rgba(236, 72, 153, 0.72));
+}
+
+.sports-demo-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  color: #C7D2FE;
+  margin-left: 4px;
 }
 
 .storm-bottom-bar {

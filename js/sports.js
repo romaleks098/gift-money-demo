@@ -309,6 +309,7 @@ export function renderSports(root) {
           <div class="section-title inline-flex-ic">
             <span class="sports-title-dot"></span>
             Ставки на спорт
+            <span class="sports-demo-pill" title="Коэффициенты и счёт симулируются в демо-режиме">Демо</span>
           </div>
           <div class="pill-tabs" style="margin-bottom:0">
             <button type="button" class="pill-tab sp-main-tab ${activeSubTab === 'events' ? 'active' : ''}" data-st="events">Линия и Live</button>
@@ -468,7 +469,7 @@ export function renderSports(root) {
 
                       <div class="row-between" style="margin-bottom:10px;font-size:13px">
                         <span class="muted">Возможный выигрыш</span>
-                        <strong class="text-lime" style="font-size:16px">+${potentialWin.toLocaleString('ru-RU')} ★</strong>
+                        <strong class="text-lime" id="sp-pot-win" style="font-size:16px">+${potentialWin.toLocaleString('ru-RU')} ★</strong>
                       </div>
 
                       <button type="button" class="btn-rubup-primary" id="sp-place-btn">
@@ -518,7 +519,13 @@ export function renderSports(root) {
                                 .join('')}
                             </div>
                             <div class="row-between" style="font-size:12px">
-                              <span class="muted">Ставка: <strong class="text-gold">${c.stake} ★</strong> • Выплата: <strong>${c.potentialWin.toLocaleString('ru-RU')} ★</strong></span>
+                              <span class="muted">Ставка: <strong class="text-gold">${c.stake} ★</strong> • ${
+                                c.status === 'won'
+                                  ? `Выплата: <strong class="text-lime">+${c.potentialWin.toLocaleString('ru-RU')} ★</strong>`
+                                  : c.status === 'lost'
+                                  ? `Выплата: <strong style="color:#F87171">0 ★</strong>`
+                                  : `Потенц. выплата: <strong>${Math.round(c.stake * c.totalOdds).toLocaleString('ru-RU')} ★</strong>`
+                              }</span>
                               ${
                                 c.status === 'active'
                                   ? `<button type="button" class="hub-banner-cta sp-settle-now" data-bid="${c.id}">Рассчитать</button>`
@@ -621,8 +628,13 @@ export function renderSports(root) {
     if (stakeIn) {
       stakeIn.oninput = () => {
         stake = Math.max(1, Math.floor(Number(stakeIn.value) || 1));
+        const liveOdds = couponLegs.length
+          ? Number(couponLegs.reduce((acc, l) => acc * l.odds, 1).toFixed(2))
+          : 0;
+        const pot = Math.round(stake * liveOdds);
+        const potEl = root.querySelector('#sp-pot-win');
+        if (potEl) potEl.textContent = `+${pot.toLocaleString('ru-RU')} ★`;
         const pEl = root.querySelector('#sp-place-btn');
-        const pot = Math.round(stake * totalOdds);
         if (pEl) pEl.textContent = `Поставить ${stake} ★ (→ ${pot.toLocaleString('ru-RU')} ★)`;
       };
     }
@@ -661,15 +673,21 @@ export function renderSports(root) {
     if (placeBtn) {
       placeBtn.onclick = () => {
         if (couponLegs.length === 0) return;
+        const stakeEl = root.querySelector('#sp-stake-in');
+        if (stakeEl) {
+          stake = Math.max(1, Math.floor(Number(stakeEl.value) || stake));
+        }
+        const liveOdds = Number(couponLegs.reduce((acc, l) => acc * l.odds, 1).toFixed(2));
+        const livePotentialWin = Math.round(stake * liveOdds);
         const res = placeBet(stake, couponLegs.length > 1 ? 'Спорт (Экспресс)' : 'Спорт (Ординар)');
         if (!res.ok) return;
         const coupon = {
           id: `sp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
           type: couponLegs.length > 1 ? `Экспресс (${couponLegs.length})` : 'Ординар',
           legs: couponLegs.map((l) => ({ ...l })),
-          totalOdds,
+          totalOdds: liveOdds,
           stake,
-          potentialWin,
+          potentialWin: livePotentialWin,
           status: 'active',
           createdAt: Date.now(),
           settlesAt: Date.now() + 18000
@@ -718,12 +736,47 @@ export function renderSports(root) {
       }
     });
 
-    // Subtle live match clock updates on football LIVE matches
-    if (activeSubTab === 'events' && Math.random() < 0.35) {
+    // Dynamic live match clocks, scores & slight odds movement (demo simulation)
+    if (activeSubTab === 'events') {
       matches.forEach((m) => {
-        if (m.live && m.sport === 'football' && m.minute < 90) {
-          m.minute += 1;
-          m.timeLabel = `${m.minute}′ • ${m.minute <= 45 ? '1-й тайм' : '2-й тайм'}`;
+        if (!m.live) return;
+        if (m.sport === 'football' && Math.random() < 0.45) {
+          if (m.minute < 90) {
+            m.minute += 1;
+            m.timeLabel = `${m.minute}′ • ${m.minute <= 45 ? '1-й тайм' : '2-й тайм'}`;
+            changed = true;
+          }
+          if (Math.random() < 0.09) {
+            if (Math.random() < 0.52) m.score1 += 1;
+            else m.score2 += 1;
+            changed = true;
+          }
+        } else if (m.sport === 'basket' && Math.random() < 0.55) {
+          if (Math.random() < 0.5) m.score1 += Math.random() < 0.3 ? 3 : 2;
+          else m.score2 += Math.random() < 0.3 ? 3 : 2;
+          m.minute = Math.min(48, (m.minute || 31) + 1);
+          const q = Math.min(4, Math.floor(m.minute / 12) + 1);
+          const sec = String(Math.floor(Math.random() * 59)).padStart(2, '0');
+          m.timeLabel = `${q}-я четв. • ${String(12 - (m.minute % 12)).padStart(2, '0')}:${sec}`;
+          changed = true;
+        } else if (m.sport === 'cyber' && Math.random() < 0.3) {
+          if (m.score1 < 13 && m.score2 < 13) {
+            if (Math.random() < 0.5) m.score1 += 1;
+            else m.score2 += 1;
+            changed = true;
+          }
+        } else if (m.sport === 'ufc' && Math.random() < 0.35) {
+          const r = Math.min(5, Math.max(1, m.minute || 2));
+          const min = Math.floor(Math.random() * 4);
+          const sec = String(Math.floor(Math.random() * 59)).padStart(2, '0');
+          m.timeLabel = `Раунд ${r} • 0${min}:${sec}`;
+          changed = true;
+        }
+        // Subtle live odds tick
+        if (Math.random() < 0.25 && m.markets && m.markets.length) {
+          const mk = m.markets[Math.floor(Math.random() * m.markets.length)];
+          const delta = (Math.random() - 0.5) * 0.08;
+          mk.odds = Number(Math.max(1.12, Math.min(9.5, mk.odds + delta)).toFixed(2));
           changed = true;
         }
       });

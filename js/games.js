@@ -992,6 +992,28 @@ function mountStorm(root, onBack) {
 /* ==================================================
    3. РАКЕТКА (Mobile-First Crash + Bet Queue)
    ================================================== */
+const ROCKET_HIST_KEY = 'gm_rocket_history';
+function rollRocketCrashPoint() {
+  const r = Math.random();
+  return r < 0.1 ? Number((1.01 + Math.random() * 0.14).toFixed(2)) : Number((1 / (1 - Math.random() * 0.88)).toFixed(2));
+}
+function loadRocketHistory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ROCKET_HIST_KEY) || 'null');
+    if (Array.isArray(saved) && saved.length >= 6) return saved.slice(0, 14);
+  } catch {
+    // Ignore storage errors
+  }
+  const fresh = Array.from({ length: 10 }, () => rollRocketCrashPoint());
+  try {
+    localStorage.setItem(ROCKET_HIST_KEY, JSON.stringify(fresh));
+  } catch {
+    // Ignore storage errors
+  }
+  return fresh;
+}
+let sharedRocketHistory = loadRocketHistory();
+
 function mountRocket(root, onBack) {
   let bet = 10;
   let phase = 'waiting'; // waiting | flying | crashed
@@ -1002,7 +1024,7 @@ function mountRocket(root, onBack) {
   let myActiveBet = 0;
   let queuedBet = 0;
   let countdown = 5.0;
-  let history = [1.0, 1.14, 4.68, 1.91, 15.82, 2.42, 1.06, 2.56, 2.17];
+  let history = sharedRocketHistory;
   let bots = [];
   let rafId = null;
   let lastTs = performance.now();
@@ -1019,13 +1041,26 @@ function mountRocket(root, onBack) {
   }));
 
   const genBots = () => {
-    bots = [
-      { name: 'Moone', bet: 585, target: 1.4 + Math.random() * 3.5, cashed: false, col: '#8B5CF6' },
-      { name: '!G|O|A|T!', bet: 42, target: 1.8 + Math.random() * 2.2, cashed: false, col: '#3B82F6' },
-      { name: 'Савельев', bet: 30, target: 1.2 + Math.random() * 1.4, cashed: false, col: '#06B6D4' },
-      { name: 'wnepsssss', bet: 50, target: 2.1 + Math.random() * 4.0, cashed: false, col: '#6366F1' },
-      { name: 'Yung fimoz', bet: 18, target: 1.5 + Math.random() * 2.0, cashed: false, col: '#EC4899' }
+    const pool = [
+      ['Moone', '#8B5CF6'],
+      ['!G|O|A|T!', '#3B82F6'],
+      ['Савельев', '#06B6D4'],
+      ['wnepsssss', '#6366F1'],
+      ['Yung fimoz', '#EC4899'],
+      ['DarkStar', '#10B981'],
+      ['PepeKing', '#F59E0B'],
+      ['TonHunter', '#0EA5E9']
     ];
+    bots = pool
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 5)
+      .map(([name, col]) => ({
+        name,
+        bet: [15, 25, 42, 60, 120, 250, 480][Math.floor(Math.random() * 7)],
+        target: 1.25 + Math.random() * 3.8,
+        cashed: false,
+        col
+      }));
   };
   genBots();
 
@@ -1462,8 +1497,7 @@ function mountRocket(root, onBack) {
         mult = 1.0;
         flyStartTs = now;
         particles = [];
-        const r = Math.random();
-        crashAt = r < 0.1 ? 1.06 : Number((1 / (1 - Math.random() * 0.88)).toFixed(2));
+        crashAt = rollRocketCrashPoint();
         playSound('plane');
         renderLeftAndTop();
       }
@@ -1497,6 +1531,12 @@ function mountRocket(root, onBack) {
           t: 0
         };
         history.unshift(crashAt);
+        if (history.length > 14) history.length = 14;
+        try {
+          localStorage.setItem(ROCKET_HIST_KEY, JSON.stringify(history));
+        } catch {
+          // Ignore storage errors
+        }
         if (myActiveBet > 0) {
           recordBetResult('Ракетка', myActiveBet, 0, 0);
           myActiveBet = 0;

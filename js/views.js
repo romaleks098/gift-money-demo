@@ -626,6 +626,7 @@ function openCaseModal(caseId, onDone) {
     });
     if (starsSum > 0) addStars(starsSum, `Кейс «${box.name}» (${starsSum} ★)`);
     pendingResults = null;
+    updateModalBalance();
     if (!silent) {
       playSound('coin');
       if (nftCount > 0 && starsSum > 0) {
@@ -636,6 +637,11 @@ function openCaseModal(caseId, onDone) {
         showToast(nftCount === 1 ? 'Подарок добавлен в инвентарь' : `${nftCount} подарков добавлены в инвентарь`);
       }
     }
+  };
+
+  const updateModalBalance = () => {
+    const balEl = modalRoot.querySelector('#case-modal-bal');
+    if (balEl) balEl.textContent = `${getState().stars.toLocaleString('ru-RU')} ★`;
   };
 
   const stopTicks = () => {
@@ -689,6 +695,7 @@ function openCaseModal(caseId, onDone) {
         return;
       }
       if (!spendStars(totalCost, `Кейс «${box.name}» x${qty}`)) return;
+      updateModalBalance();
     }
 
     spinning = true;
@@ -711,11 +718,14 @@ function openCaseModal(caseId, onDone) {
         track.style.transition = 'none';
         track.style.transform = 'translateX(0px)';
         const items = track.querySelectorAll('.roulette-item');
-        items[targetIdx].className = `roulette-item rarity-glow-${winGift.rarity}`;
-        items[targetIdx].innerHTML = `
-          ${giftSvg(winGift.id, 66)}
-          <span style="font-size:11px;color:var(--gold);font-weight:700">${winGift.stars}★</span>
-        `;
+        items.forEach((el, idx) => {
+          const g = idx === targetIdx ? winGift : dropGifts[Math.floor(Math.random() * dropGifts.length)];
+          el.className = `roulette-item rarity-glow-${g.rarity}`;
+          el.innerHTML = `
+            ${giftSvg(g.id, 66)}
+            <span style="font-size:11px;color:var(--gold);font-weight:700">${g.stars}★</span>
+          `;
+        });
         void track.offsetWidth;
         const winWindowWidth = modalRoot.querySelector('.roulette-window').clientWidth;
         const targetEl = items[targetIdx];
@@ -855,7 +865,7 @@ function openCaseModal(caseId, onDone) {
           <div class="row-between" style="margin-bottom:10px">
             <strong class="inline-flex-ic" style="font-size:17px">${UI_ICONS.gift} Кейс «${box.name}»</strong>
             <div class="inline-flex-ic">
-              <span class="text-gold" style="font-size:12.5px;font-weight:800">${curS.stars.toLocaleString('ru-RU')} ★</span>
+              <span class="text-gold" id="case-modal-bal" style="font-size:12.5px;font-weight:800">${curS.stars.toLocaleString('ru-RU')} ★</span>
               <button type="button" class="back-pill-btn" id="case-close">✕</button>
             </div>
           </div>
@@ -884,8 +894,8 @@ function openCaseModal(caseId, onDone) {
                     <div class="roulette-marker"></div>
                     <div class="roulette-track" id="roulette-track">
                       ${Array.from({ length: 36 })
-                        .map((_, i) => {
-                          const g = dropGifts[i % dropGifts.length];
+                        .map(() => {
+                          const g = dropGifts[Math.floor(Math.random() * dropGifts.length)];
                           return `
                             <div class="roulette-item rarity-glow-${g.rarity}">
                               ${giftSvg(g.id, 64)}
