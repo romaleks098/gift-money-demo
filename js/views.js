@@ -281,8 +281,9 @@ export function renderHub(root, onOpenGame, onNavigateTab) {
 
       <div class="rubup-games-grid">
         ${GAMES.map((g) => {
-          const artHtml = g.isLiveSports
-            ? `<div class="sport-hub-art" aria-hidden="true">
+          const artHtml = g.image
+            ? `<img class="game-card-img" src="${g.image}" alt="${g.title}" loading="lazy" />`
+            : `<div class="sport-hub-art" aria-hidden="true">
                 <svg viewBox="0 0 220 260" fill="none" class="sport-hub-svg">
                   <defs>
                     <radialGradient id="spGlow" cx="50%" cy="42%" r="60%">
@@ -296,15 +297,8 @@ export function renderHub(root, onOpenGame, onNavigateTab) {
                   <line x1="110" y1="101" x2="110" y2="189" stroke="rgba(74,222,128,0.28)" stroke-width="1.5"/>
                   <circle cx="110" cy="122" r="36" fill="#0F172A" stroke="#22C55E" stroke-width="2.5"/>
                   <polygon points="110 99 128 112 121 133 99 133 92 112" fill="#22C55E" stroke="#DCFCE7" stroke-width="2"/>
-                  <rect x="34" y="168" width="44" height="22" rx="7" fill="rgba(15,18,33,0.88)" stroke="rgba(99,102,241,0.6)"/>
-                  <text x="56" y="183" fill="#fff" font-family="Outfit,sans-serif" font-size="11" font-weight="800" text-anchor="middle">1.58</text>
-                  <rect x="88" y="168" width="44" height="22" rx="7" fill="rgba(15,18,33,0.88)" stroke="rgba(34,197,94,0.65)"/>
-                  <text x="110" y="183" fill="#4ADE80" font-family="Outfit,sans-serif" font-size="11" font-weight="800" text-anchor="middle">LIVE</text>
-                  <rect x="142" y="168" width="44" height="22" rx="7" fill="rgba(15,18,33,0.88)" stroke="rgba(99,102,241,0.6)"/>
-                  <text x="164" y="183" fill="#fff" font-family="Outfit,sans-serif" font-size="11" font-weight="800" text-anchor="middle">2.85</text>
                 </svg>
-              </div>`
-            : `<img class="game-card-img" src="${g.image}" alt="${g.title}" loading="lazy" />`;
+              </div>`;
 
           return `
           <button type="button" class="rubup-game-card ${g.featured ? 'featured' : ''} ${g.isLiveSports ? 'sports-featured' : ''}" data-game="${g.id}">

@@ -4771,6 +4771,21 @@ button {
     grid-template-columns: 1fr;
   }
 
+  /* Mobile Mini-Games: Game Stage on Top, Bet Controls Beneath */
+  .rubup-2col > .rubup-right-stage {
+    order: -1;
+    padding: 12px;
+    min-height: auto;
+  }
+
+  .rubup-2col > .rubup-left-panel {
+    gap: 8px;
+  }
+
+  .upgrade-3col > :nth-child(2) {
+    order: -1;
+  }
+
   /* Mobile Rocket: Stage on Top, Action Button Immediately Beneath */
   .rocket-layout .rocket-stage-wrap {
     order: -1;
@@ -5066,6 +5081,10 @@ button {
   align-items: start;
 }
 
+.sports-2col > * {
+  min-width: 0;
+}
+
 .sports-matches-col {
   display: flex;
   flex-direction: column;
@@ -5090,13 +5109,19 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .sport-league {
   font-size: 11px;
   font-weight: 700;
   color: var(--text-secondary);
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sport-time-badge {
@@ -5109,6 +5134,9 @@ button {
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.05);
+  flex-shrink: 0;
+  white-space: nowrap;
+  line-height: 1.25;
 }
 
 .sport-time-badge.live {
@@ -5279,7 +5307,10 @@ button {
   color: #F87171;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 860px) {
+  .sports-2col {
+    grid-template-columns: 1fr;
+  }
   .sports-coupon-col {
     position: static;
   }
