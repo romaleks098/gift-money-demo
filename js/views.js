@@ -2,12 +2,14 @@ import { GIFTS, GAMES, CASES, LIVE_DROPS_INIT, TASKS, LEADERBOARD, getGiftById }
 import { UI_ICONS, giftSvg } from './icons.js';
 import { playSound } from './sound.js';
 import {
+  TON_RATE,
   getState,
   addStars,
   spendStars,
   addGift,
   removeGift,
   addWithdrawal,
+  addBalanceWithdrawal,
   toggleTonConnect,
   resetDemoState,
   saveState,
@@ -37,15 +39,15 @@ const CHAT_BOT_MESSAGES = [
   { name: 'Adesanya_99', badge: '', text: 'В Шторме 500x бомба залетела!!' },
   { name: 'DarkStar', badge: 'TOP 3', text: 'Апгрейд Lol Pop → Snoop Cigar с 14% зашёл' },
   { name: 'TonHunter', badge: 'TON', text: 'Бесплатный кейс обновился, забирайте' },
-  { name: 'yciara', badge: '', text: '@viktor го в Кейс-батл 1 на 1' },
-  { name: 'LuckyFrog', badge: 'LVL 6', text: 'В Рейсе долетел до 800м на биплане!' },
+  { name: 'yciara', badge: '', text: 'Экспресс 4.8x на Лигу Чемпионов и UFC зашёл!' },
+  { name: 'LuckyFrog', badge: 'LVL 6', text: 'В UFC Бою правый угол вырубил с первого раунда!' },
   { name: 'Semyon_Pro', badge: '', text: 'Мины на 3 бомбах лучший стабильный фарм' }
 ];
 
 let chatMessages = [
   { name: 'CryptoWhale', badge: 'VIP', text: 'Забрал x4.20 в Ракетке!', time: '13:18', isMe: false },
-  { name: 'DarkStar', badge: 'TOP 3', text: 'Кто в Кейс-батл? Создал на Cyber Pepe', time: '13:19', isMe: false },
-  { name: 'PepeKing', badge: 'LVL 15', text: 'В Шторме насыпало 450 ★ за каскад', time: '13:20', isMe: false }
+  { name: 'DarkStar', badge: 'TOP 3', text: 'Кто грузит в Live на Реал Мадрид?', time: '13:19', isMe: false },
+  { name: 'PepeKing', badge: 'LVL 15', text: 'В Шторме насыпало 450 ★ за фриспины', time: '13:20', isMe: false }
 ];
 
 let chatOnline = 573;
@@ -206,7 +208,8 @@ function startStripTicker(stripEl, markerEl, onTickExtra = null) {
     sec += 1;
     if (onTickExtra) onTickExtra(sec);
     if (sec % 6 === 0 && stripEl) {
-      const randGift = GIFTS[Math.floor(Math.random() * GIFTS.length)];
+      const nftPool = GIFTS.filter((g) => !g.isStars);
+      const randGift = nftPool[Math.floor(Math.random() * nftPool.length)];
       const names = ['Uwant...', 'Legend', 'Egor', 'trust', 'Alonex', 'Артём', 'DarkStar'];
       const cols = ['#6366F1', '#EF4444', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6'];
       totalOpenedCounter += 1;
@@ -277,10 +280,35 @@ export function renderHub(root, onOpenGame, onNavigateTab) {
       </div>
 
       <div class="rubup-games-grid">
-        ${GAMES.map(
-          (g) => `
-          <button type="button" class="rubup-game-card ${g.featured ? 'featured' : ''}" data-game="${g.id}">
-            <img class="game-card-img" src="${g.image}" alt="${g.title}" loading="lazy" />
+        ${GAMES.map((g) => {
+          const artHtml = g.isLiveSports
+            ? `<div class="sport-hub-art" aria-hidden="true">
+                <svg viewBox="0 0 220 260" fill="none" class="sport-hub-svg">
+                  <defs>
+                    <radialGradient id="spGlow" cx="50%" cy="42%" r="60%">
+                      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.45"/>
+                      <stop offset="60%" stop-color="#1E3A8A" stop-opacity="0.35"/>
+                      <stop offset="100%" stop-color="#0F1221" stop-opacity="0.95"/>
+                    </radialGradient>
+                  </defs>
+                  <rect width="220" height="260" fill="url(#spGlow)"/>
+                  <ellipse cx="110" cy="145" rx="88" ry="44" stroke="rgba(74,222,128,0.35)" stroke-width="2"/>
+                  <line x1="110" y1="101" x2="110" y2="189" stroke="rgba(74,222,128,0.28)" stroke-width="1.5"/>
+                  <circle cx="110" cy="122" r="36" fill="#0F172A" stroke="#22C55E" stroke-width="2.5"/>
+                  <polygon points="110 99 128 112 121 133 99 133 92 112" fill="#22C55E" stroke="#DCFCE7" stroke-width="2"/>
+                  <rect x="34" y="168" width="44" height="22" rx="7" fill="rgba(15,18,33,0.88)" stroke="rgba(99,102,241,0.6)"/>
+                  <text x="56" y="183" fill="#fff" font-family="Outfit,sans-serif" font-size="11" font-weight="800" text-anchor="middle">1.58</text>
+                  <rect x="88" y="168" width="44" height="22" rx="7" fill="rgba(15,18,33,0.88)" stroke="rgba(34,197,94,0.65)"/>
+                  <text x="110" y="183" fill="#4ADE80" font-family="Outfit,sans-serif" font-size="11" font-weight="800" text-anchor="middle">LIVE</text>
+                  <rect x="142" y="168" width="44" height="22" rx="7" fill="rgba(15,18,33,0.88)" stroke="rgba(99,102,241,0.6)"/>
+                  <text x="164" y="183" fill="#fff" font-family="Outfit,sans-serif" font-size="11" font-weight="800" text-anchor="middle">2.85</text>
+                </svg>
+              </div>`
+            : `<img class="game-card-img" src="${g.image}" alt="${g.title}" loading="lazy" />`;
+
+          return `
+          <button type="button" class="rubup-game-card ${g.featured ? 'featured' : ''} ${g.isLiveSports ? 'sports-featured' : ''}" data-game="${g.id}">
+            ${artHtml}
             <div class="game-card-overlay"></div>
 
             <div class="game-card-top">
@@ -288,13 +316,13 @@ export function renderHub(root, onOpenGame, onNavigateTab) {
                 <span class="live-dot"></span>
                 <span>${g.players.toLocaleString('ru-RU')} играют</span>
               </span>
-              ${g.featured ? '<span class="featured-badge">TOP</span>' : g.pvp ? '<span class="pvp-badge">PvP</span>' : ''}
+              ${g.isLiveSports ? '<span class="featured-badge sports-live">LIVE</span>' : g.featured ? '<span class="featured-badge">TOP</span>' : g.pvp ? '<span class="pvp-badge">PvP</span>' : ''}
             </div>
 
             <div class="game-card-title">${g.title}</div>
           </button>
-        `
-        ).join('')}
+        `;
+        }).join('')}
       </div>
 
       <footer class="rubup-footer">
@@ -323,7 +351,7 @@ export function renderHub(root, onOpenGame, onNavigateTab) {
   };
   root.querySelector('#promo-deposit-card').onclick = () => {
     playSound('click');
-    openDepositModal();
+    openCashierModal('deposit');
   };
   root.querySelector('#promo-advent-card').onclick = () => {
     playSound('click');
@@ -349,8 +377,10 @@ function formatCountdown(ms) {
 
 export function renderCases(root, onOpenGame = null) {
   const s = getState();
-  const freeLeftMs = Math.max(0, (s.lastFreeCaseAt || 0) + 3600000 - Date.now());
-  const freeReady = freeLeftMs === 0;
+  const getFreeRem = (c) => {
+    const cdStart = (s.freeCaseCooldowns && s.freeCaseCooldowns[c.id]) || 0;
+    return Math.max(0, cdStart + (c.cooldownMs || 3600000) - Date.now());
+  };
 
   let filtered = CASES.filter((c) => {
     if (casesCat !== 'all' && c.category !== casesCat && !(c.tags || []).includes(casesCat)) {
@@ -358,7 +388,9 @@ export function renderCases(root, onOpenGame = null) {
     }
     if (casesSearch.trim()) {
       const q = casesSearch.trim().toLowerCase();
-      return c.name.toLowerCase().includes(q);
+      const matchCase = c.name.toLowerCase().includes(q);
+      const matchDrop = c.drops.some((id) => getGiftById(id).name.toLowerCase().includes(q));
+      return matchCase || matchDrop;
     }
     return true;
   });
@@ -372,13 +404,12 @@ export function renderCases(root, onOpenGame = null) {
         <div class="rubup-live-strip" id="cases-live-strip">${renderLiveCapsulesHtml()}</div>
       </div>
 
-      <div class="cases-rubup-toolbar">
+      <div class="cases-rubup-toolbar cases-toolbar-2col">
         <div class="cases-search-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input type="text" id="cases-search-in" placeholder="Кейс или подарок..." value="${escapeHtml(casesSearch)}" />
         </div>
         <button type="button" class="cases-tool-btn" id="cases-sort-btn">${casesSortAsc ? '↑ Дешевле' : '↓ Дороже'}</button>
-        <button type="button" class="cases-tool-btn pvp" id="cases-battle-btn">⚔ Кейс-батл</button>
       </div>
 
       <div class="cases-tag-row">
@@ -396,26 +427,35 @@ export function renderCases(root, onOpenGame = null) {
           .join('')}
       </div>
 
-      <div class="cases-grid-rubup">
-        ${filtered
-          .map((c) => {
-            const isFree = c.price === 0;
-            const badgeText = isFree ? (freeReady ? 'Бесплатно' : formatCountdown(freeLeftMs)) : `${c.price} ★`;
-            return `
-              <div class="case-card-v2 rubup-case">
-                <button type="button" class="case-info-btn" data-info="${c.id}" aria-label="Содержимое кейса">i</button>
-                <div class="case-art-wrap">
-                  <img class="case-art-img" src="${c.image}" alt="${c.name}" loading="lazy" />
-                </div>
-                <div class="case-title-v2">${c.name}</div>
-                <button type="button" class="case-open-pill open-case-btn ${isFree ? 'free' : ''}" data-cid="${c.id}">
-                  <span class="${isFree && !freeReady ? 'free-cd-pill' : ''}">${badgeText}</span>
-                </button>
-              </div>
-            `;
-          })
-          .join('')}
-      </div>
+      ${
+        filtered.length === 0
+          ? `<div class="panel-card" style="text-align:center;padding:28px">
+              <strong>Кейсы не найдены</strong>
+              <div class="muted" style="margin-top:4px">Попробуйте изменить поиск или фильтр</div>
+            </div>`
+          : `<div class="cases-grid-rubup">
+              ${filtered
+                .map((c) => {
+                  const isFree = c.price === 0;
+                  const rem = isFree ? getFreeRem(c) : 0;
+                  const ready = rem === 0;
+                  const badgeText = isFree ? (ready ? 'Бесплатно' : formatCountdown(rem)) : `${c.price} ★`;
+                  return `
+                    <div class="case-card-v2 rubup-case open-case-card" data-cid="${c.id}" role="button" tabindex="0">
+                      <button type="button" class="case-info-btn" data-info="${c.id}" aria-label="Содержимое и шансы">i</button>
+                      <div class="case-art-wrap">
+                        <img class="case-art-img" src="${c.image}" alt="${c.name}" loading="lazy" />
+                      </div>
+                      <div class="case-title-v2">${c.name}</div>
+                      <span class="case-open-pill ${isFree ? 'free' : ''} ${isFree && !ready ? 'cooldown' : ''}">
+                        <span class="${isFree ? 'free-cd-pill' : ''}" data-free-cid="${c.id}">${badgeText}</span>
+                      </span>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>`
+      }
     </div>
   `;
 
@@ -438,11 +478,6 @@ export function renderCases(root, onOpenGame = null) {
     renderCases(root, onOpenGame);
   };
 
-  root.querySelector('#cases-battle-btn').onclick = () => {
-    playSound('click');
-    if (onOpenGame) onOpenGame('cases_pvp');
-  };
-
   root.querySelectorAll('.cases-tag-pill').forEach((btn) => {
     btn.onclick = () => {
       casesCat = btn.dataset.cat;
@@ -459,46 +494,74 @@ export function renderCases(root, onOpenGame = null) {
     };
   });
 
-  root.querySelectorAll('.open-case-btn').forEach((btn) => {
-    btn.onclick = () => {
+  root.querySelectorAll('.open-case-card').forEach((card) => {
+    card.onclick = () => {
       playSound('click');
-      openCaseModal(btn.dataset.cid, () => renderCases(root, onOpenGame));
+      openCaseModal(card.dataset.cid, () => renderCases(root, onOpenGame));
     };
   });
 
   startStripTicker(root.querySelector('#cases-live-strip'), root.querySelector('#cases-view-marker'), () => {
     const curS = getState();
-    const rem = Math.max(0, (curS.lastFreeCaseAt || 0) + 3600000 - Date.now());
     root.querySelectorAll('.free-cd-pill').forEach((el) => {
+      const box = CASES.find((x) => x.id === el.dataset.freeCid);
+      if (!box || box.price !== 0) return;
+      const cdStart = (curS.freeCaseCooldowns && curS.freeCaseCooldowns[box.id]) || 0;
+      const rem = Math.max(0, cdStart + (box.cooldownMs || 3600000) - Date.now());
       el.textContent = rem > 0 ? formatCountdown(rem) : 'Бесплатно';
+      el.parentElement?.classList.toggle('cooldown', rem > 0);
     });
   });
+}
+
+export function getDropProbabilities(dropGifts, casePrice = 100) {
+  const ref = Math.max(25, casePrice || 40);
+  const raw = dropGifts.map((g) => {
+    const ratio = g.stars / ref;
+    const exp = ratio > 1.8 ? 1.38 : ratio > 1.0 ? 1.15 : 0.72;
+    return { gift: g, weight: 1 / Math.pow(Math.max(5, g.stars), exp) };
+  });
+  const totalW = raw.reduce((acc, x) => acc + x.weight, 0);
+  return raw.map((x) => ({
+    gift: x.gift,
+    weight: x.weight,
+    pct: (x.weight / totalW) * 100
+  }));
 }
 
 function openCaseInfoModal(caseId) {
   const box = CASES.find((c) => c.id === caseId);
   if (!box) return;
-  const dropGifts = box.drops.map(getGiftById).sort((a, b) => b.stars - a.stars);
+  const probs = getDropProbabilities(box.drops.map(getGiftById), box.price).sort((a, b) => b.gift.stars - a.gift.stars);
   const modalRoot = document.getElementById('modal-root');
 
   modalRoot.innerHTML = `
     <div class="modal-backdrop" id="case-info-backdrop">
       <div class="modal-sheet">
         <div class="row-between" style="margin-bottom:12px">
-          <strong style="font-size:16px">Содержимое «${box.name}»</strong>
+          <div>
+            <strong style="font-size:16px">Содержимое «${box.name}»</strong>
+            <div class="muted" style="font-size:11.5px">${box.price === 0 ? 'Бесплатный кейс раз в час' : `Стоимость открытия: ${box.price} ★`}</div>
+          </div>
           <button type="button" class="back-pill-btn" id="case-info-close">✕</button>
         </div>
         <div class="tg-nft-grid">
-          ${dropGifts
-            .map(
-              (g) => `
+          ${probs
+            .map(({ gift: g, pct }) => {
+              const pctLabel = pct >= 10 ? `${pct.toFixed(1)}%` : `${pct.toFixed(2)}%`;
+              return `
             <div class="tg-nft-card rarity-bar-${g.rarity}" style="background:${g.bg}">
+              <span class="tg-nft-chance">${pctLabel}</span>
               <span class="tg-nft-price">${g.stars.toLocaleString('ru-RU')} ★</span>
-              <img class="tg-nft-img" src="${g.image}" alt="${g.name}" loading="lazy" />
+              ${
+                g.isStars
+                  ? `<div class="tg-nft-star-wrap">${giftSvg(g.id, 62)}</div>`
+                  : `<img class="tg-nft-img" src="${g.image}" alt="${g.name}" loading="lazy" />`
+              }
               <div class="tg-nft-name">${g.name}</div>
             </div>
-          `
-            )
+          `;
+            })
             .join('')}
         </div>
       </div>
@@ -511,15 +574,15 @@ function openCaseInfoModal(caseId) {
   };
 }
 
-export function pickWeightedGift(dropGifts) {
-  const weights = dropGifts.map((g) => 1 / Math.pow(g.stars, 0.72));
-  const totalW = weights.reduce((a, b) => a + b, 0);
+export function pickWeightedGift(dropGifts, casePrice = 100) {
+  const probs = getDropProbabilities(dropGifts, casePrice);
+  const totalW = probs.reduce((a, b) => a + b.weight, 0);
   let r = Math.random() * totalW;
-  for (let i = 0; i < dropGifts.length; i++) {
-    r -= weights[i];
-    if (r <= 0) return dropGifts[i];
+  for (let i = 0; i < probs.length; i++) {
+    r -= probs[i].weight;
+    if (r <= 0) return probs[i].gift;
   }
-  return dropGifts[0];
+  return probs[0].gift;
 }
 
 function openCaseModal(caseId, onDone) {
@@ -528,21 +591,50 @@ function openCaseModal(caseId, onDone) {
   const s = getState();
 
   if (box.price === 0) {
-    const left = (s.lastFreeCaseAt || 0) + 3600000 - Date.now();
+    const cdStart = (s.freeCaseCooldowns && s.freeCaseCooldowns[box.id]) || 0;
+    const left = cdStart + (box.cooldownMs || 3600000) - Date.now();
     if (left > 0) {
-      showToast(`Бесплатный кейс будет доступен через ${formatCountdown(left)}`, 'error');
+      showToast(`Кейс «${box.name}» будет доступен через ${formatCountdown(left)}`, 'error');
       return;
     }
   }
 
   const dropGifts = box.drops.map(getGiftById);
+  const probs = getDropProbabilities(dropGifts, box.price);
   const modalRoot = document.getElementById('modal-root');
   let qty = 1;
   let fastMode = false;
   let spinning = false;
+  let pendingResults = null;
   let tickInterval = null;
   let spinEndTimer = null;
   const slotTimers = [];
+
+  const claimPendingDrops = (silent = false) => {
+    if (!pendingResults || pendingResults.length === 0) return;
+    let starsSum = 0;
+    let nftCount = 0;
+    pendingResults.forEach((g) => {
+      if (g.isStars) {
+        starsSum += g.stars;
+      } else {
+        nftCount += 1;
+        addGift(g.id, `Кейс «${box.name}»`);
+      }
+    });
+    if (starsSum > 0) addStars(starsSum, `Кейс «${box.name}» (${starsSum} ★)`);
+    pendingResults = null;
+    if (!silent) {
+      playSound('coin');
+      if (nftCount > 0 && starsSum > 0) {
+        showToast(`Начислено +${starsSum} ★ и ${nftCount} NFT в инвентарь!`);
+      } else if (starsSum > 0) {
+        showToast(`Начислено +${starsSum} ★!`);
+      } else if (nftCount > 0) {
+        showToast(nftCount === 1 ? 'Подарок добавлен в инвентарь' : `${nftCount} подарков добавлены в инвентарь`);
+      }
+    }
+  };
 
   const stopTicks = () => {
     if (tickInterval) {
@@ -559,19 +651,211 @@ function openCaseModal(caseId, onDone) {
   const cleanupAndClose = () => {
     spinning = false;
     stopTicks();
+    if (pendingResults) {
+      claimPendingDrops(true);
+      onDone();
+    }
     closeModal();
   };
 
+  const startSpin = () => {
+    if (spinning) return;
+    if (pendingResults) {
+      claimPendingDrops(true);
+      onDone();
+    }
+
+    const isFree = box.price === 0;
+    const totalCost = box.price * qty;
+    const curS = getState();
+
+    if (isFree) {
+      const cdStart = (curS.freeCaseCooldowns && curS.freeCaseCooldowns[box.id]) || 0;
+      const left = cdStart + (box.cooldownMs || 3600000) - Date.now();
+      if (left > 0) {
+        showToast(`Подождите ${formatCountdown(left)}`, 'error');
+        return;
+      }
+      if (!curS.freeCaseCooldowns) curS.freeCaseCooldowns = {};
+      curS.freeCaseCooldowns[box.id] = Date.now();
+      saveState();
+    } else {
+      if (curS.stars < totalCost) {
+        showToast(`Не хватает ${(totalCost - curS.stars).toLocaleString('ru-RU')} ★`, 'error');
+        playSound('lose');
+        haptic('error');
+        return;
+      }
+      if (!spendStars(totalCost, `Кейс «${box.name}» x${qty}`)) return;
+    }
+
+    spinning = true;
+    const results = Array.from({ length: qty }, () => pickWeightedGift(dropGifts, box.price));
+    const spinMs = fastMode ? 850 : 3400;
+
+    const actionsEl = modalRoot.querySelector('#case-actions');
+    if (actionsEl) {
+      actionsEl.innerHTML = `<button type="button" class="btn-secondary" disabled>Открываем...</button>`;
+    }
+    modalRoot.querySelectorAll('.case-qty-btn, #case-fast-btn').forEach((el) => {
+      el.disabled = true;
+    });
+
+    if (qty === 1) {
+      const winGift = results[0];
+      const targetIdx = 28;
+      const track = modalRoot.querySelector('#roulette-track');
+      if (track) {
+        track.style.transition = 'none';
+        track.style.transform = 'translateX(0px)';
+        const items = track.querySelectorAll('.roulette-item');
+        items[targetIdx].className = `roulette-item rarity-glow-${winGift.rarity}`;
+        items[targetIdx].innerHTML = `
+          ${giftSvg(winGift.id, 66)}
+          <span style="font-size:11px;color:var(--gold);font-weight:700">${winGift.stars}★</span>
+        `;
+        void track.offsetWidth;
+        const winWindowWidth = modalRoot.querySelector('.roulette-window').clientWidth;
+        const targetEl = items[targetIdx];
+        const centerOffset =
+          targetEl.offsetLeft + targetEl.offsetWidth / 2 - winWindowWidth / 2 + (Math.random() * 16 - 8);
+
+        track.style.transition = `transform ${(spinMs / 1000).toFixed(2)}s cubic-bezier(0.08, 0.86, 0.14, 1)`;
+        requestAnimationFrame(() => {
+          track.style.transform = `translateX(-${Math.max(0, centerOffset)}px)`;
+        });
+      }
+
+      tickInterval = setInterval(() => playSound('tick'), fastMode ? 95 : 145);
+    } else {
+      const slots = modalRoot.querySelectorAll('.case-multi-slot');
+      slots.forEach((slot, idx) => {
+        slot.className = 'case-multi-slot spinning';
+        slot.innerHTML = `
+          <img src="${box.image}" alt="${box.name}" style="width:58px;height:58px;border-radius:12px;object-fit:cover" />
+          <span class="muted">Открытие...</span>
+        `;
+        slotTimers.push(
+          setTimeout(() => {
+            if (!document.body.contains(slot)) return;
+            const g = results[idx];
+            slot.classList.remove('spinning');
+            slot.classList.add(`rarity-glow-${g.rarity}`, 'revealed');
+            slot.innerHTML = `
+              ${giftSvg(g.id, 52)}
+              <strong style="font-size:11px">${g.name}</strong>
+              <span class="text-gold" style="font-size:11px;font-weight:800">${g.stars} ★</span>
+            `;
+            playSound('gem');
+          }, Math.round((spinMs / qty) * (idx + 0.6)))
+        );
+      });
+    }
+
+    spinEndTimer = setTimeout(() => {
+      stopTicks();
+      spinning = false;
+      pendingResults = results;
+      const curActions = modalRoot.querySelector('#case-actions');
+      if (!curActions || !document.body.contains(curActions)) {
+        claimPendingDrops(true);
+        return;
+      }
+      modalRoot.querySelectorAll('.case-qty-btn, #case-fast-btn').forEach((el) => {
+        el.disabled = false;
+      });
+
+      totalOpenedCounter += qty;
+      results.forEach((g) => {
+        if (!g.isStars) {
+          liveDrops.unshift({
+            user: curS.user.name,
+            giftId: g.id,
+            label: g.name,
+            stars: g.stars,
+            rarity: g.rarity,
+            color: '#6366F1'
+          });
+        }
+      });
+      if (liveDrops.length > 14) liveDrops.length = 14;
+
+      const totalVal = results.reduce((acc, g) => acc + g.stars, 0);
+      const hasNfts = results.some((g) => !g.isStars);
+      haptic('success');
+      playSound(totalVal >= 1000 ? 'bigwin' : 'win');
+
+      const summaryHtml =
+        qty === 1
+          ? `<div class="case-win-banner">
+              <div style="display:flex;justify-content:center;margin-bottom:6px">${giftSvg(results[0].id, 84)}</div>
+              <strong style="font-size:16px">${results[0].name}</strong>
+              <div class="text-gold" style="font-size:13px;font-weight:800">Ценность: ${results[0].stars.toLocaleString('ru-RU')} ★</div>
+            </div>`
+          : `<div class="case-win-banner">
+              <strong style="font-size:15px">Выпало ${qty} наград!</strong>
+              <div class="text-gold" style="font-size:13px;font-weight:800">Общая ценность: ${totalVal.toLocaleString('ru-RU')} ★</div>
+            </div>`;
+
+      curActions.innerHTML = `
+        ${summaryHtml}
+        <div class="case-result-actions-grid ${hasNfts ? 'three' : 'two'}">
+          ${
+            hasNfts
+              ? `<button type="button" class="btn-secondary" id="case-sell-btn">Продать (${totalVal.toLocaleString('ru-RU')} ★)</button>`
+              : ''
+          }
+          <button type="button" class="btn-rubup-primary" id="case-keep-btn">${hasNfts ? 'Забрать' : `Забрать +${totalVal} ★`}</button>
+          ${
+            !isFree
+              ? `<button type="button" class="btn-secondary case-again-btn" id="case-again-btn">Ещё x${qty}</button>`
+              : ''
+          }
+        </div>
+      `;
+
+      modalRoot.querySelector('#case-keep-btn').onclick = () => {
+        claimPendingDrops(false);
+        cleanupAndClose();
+        onDone();
+      };
+
+      const sellBtn = modalRoot.querySelector('#case-sell-btn');
+      if (sellBtn) {
+        sellBtn.onclick = () => {
+          pendingResults = null;
+          addStars(totalVal, `Продажа из кейса «${box.name}»`);
+          playSound('coin');
+          showToast(`Продано за +${totalVal.toLocaleString('ru-RU')} ★`);
+          onDone();
+          renderModal();
+        };
+      }
+
+      const againBtn = modalRoot.querySelector('#case-again-btn');
+      if (againBtn) {
+        againBtn.onclick = () => {
+          startSpin();
+        };
+      }
+    }, spinMs + 120);
+  };
+
   const renderModal = () => {
+    const curS = getState();
     const totalCost = box.price * qty;
     const isFree = box.price === 0;
+    const canAfford = isFree || curS.stars >= totalCost;
 
     modalRoot.innerHTML = `
       <div class="modal-backdrop" id="case-backdrop">
         <div class="modal-sheet">
           <div class="row-between" style="margin-bottom:10px">
             <strong class="inline-flex-ic" style="font-size:17px">${UI_ICONS.gift} Кейс «${box.name}»</strong>
-            <button type="button" class="back-pill-btn" id="case-close">✕</button>
+            <div class="inline-flex-ic">
+              <span class="text-gold" style="font-size:12.5px;font-weight:800">${curS.stars.toLocaleString('ru-RU')} ★</span>
+              <button type="button" class="back-pill-btn" id="case-close">✕</button>
+            </div>
           </div>
 
           ${
@@ -602,7 +886,7 @@ function openCaseModal(caseId, onDone) {
                           const g = dropGifts[i % dropGifts.length];
                           return `
                             <div class="roulette-item rarity-glow-${g.rarity}">
-                              ${giftSvg(g.id, 66)}
+                              ${giftSvg(g.id, 64)}
                               <span style="font-size:11px;color:var(--gold);font-weight:700">${g.stars}★</span>
                             </div>
                           `;
@@ -625,15 +909,27 @@ function openCaseModal(caseId, onDone) {
             }
           </div>
 
-          <div class="muted" style="margin-bottom:8px">Возможный дроп:</div>
+          <div class="muted" style="margin-bottom:6px;font-size:11.5px">Возможный дроп и шансы:</div>
           <div class="ufc-history-strip" style="margin-bottom:12px">
-            ${dropGifts.map((g) => `<span class="history-chip inline-flex-ic">${giftSvg(g.id, 18)} ${g.name} (${g.stars}★)</span>`).join('')}
+            ${probs
+              .map(({ gift: g, pct }) => {
+                const pStr = pct >= 10 ? `${pct.toFixed(0)}%` : `${pct.toFixed(1)}%`;
+                return `<span class="history-chip inline-flex-ic">${giftSvg(g.id, 18)} ${g.name} <span class="text-gold">${g.stars}★</span> <span class="muted">(${pStr})</span></span>`;
+              })
+              .join('')}
           </div>
 
           <div id="case-actions">
-            <button type="button" class="btn-primary" id="case-spin-btn">
-              ${isFree ? 'Открыть бесплатно' : `Открыть x${qty} за ${totalCost.toLocaleString('ru-RU')} ★`}
-            </button>
+            ${
+              canAfford
+                ? `<button type="button" class="btn-rubup-primary" id="case-spin-btn">
+                    ${isFree ? 'Открыть бесплатно' : `Открыть x${qty} за ${totalCost.toLocaleString('ru-RU')} ★`}
+                  </button>`
+                : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <button type="button" class="btn-secondary" disabled>Не хватает ${(totalCost - curS.stars).toLocaleString('ru-RU')} ★</button>
+                    <button type="button" class="btn-rubup-primary" id="case-topup-btn">Пополнить баланс</button>
+                  </div>`
+            }
           </div>
         </div>
       </div>
@@ -663,121 +959,16 @@ function openCaseModal(caseId, onDone) {
       };
     }
 
-    modalRoot.querySelector('#case-spin-btn').onclick = () => {
-      if (spinning) return;
-      if (isFree) {
-        s.lastFreeCaseAt = Date.now();
-        saveState();
-      } else {
-        if (!spendStars(totalCost, `Кейс «${box.name}» x${qty}`)) return;
-      }
+    const spinBtn = modalRoot.querySelector('#case-spin-btn');
+    if (spinBtn) spinBtn.onclick = startSpin;
 
-      spinning = true;
-      const results = Array.from({ length: qty }, () => pickWeightedGift(dropGifts));
-      const spinMs = fastMode ? 850 : 3400;
-
-      modalRoot.querySelector('#case-actions').innerHTML = `<button type="button" class="btn-secondary" disabled>Открываем...</button>`;
-
-      if (qty === 1) {
-        const winGift = results[0];
-        const targetIdx = 28;
-        const track = modalRoot.querySelector('#roulette-track');
-        const items = track.querySelectorAll('.roulette-item');
-        items[targetIdx].className = `roulette-item rarity-glow-${winGift.rarity}`;
-        items[targetIdx].innerHTML = `
-          ${giftSvg(winGift.id, 66)}
-          <span style="font-size:11px;color:var(--gold);font-weight:700">${winGift.stars}★</span>
-        `;
-        const winWindowWidth = modalRoot.querySelector('.roulette-window').clientWidth;
-        const itemStep = 112;
-        const offset = targetIdx * itemStep + 52 - winWindowWidth / 2 + (Math.random() * 24 - 12);
-
-        track.style.transition = `transform ${(spinMs / 1000).toFixed(2)}s cubic-bezier(0.1, 0.85, 0.16, 1)`;
-        requestAnimationFrame(() => {
-          track.style.transform = `translateX(-${offset}px)`;
-        });
-
-        tickInterval = setInterval(() => playSound('tick'), fastMode ? 95 : 145);
-      } else {
-        const slots = modalRoot.querySelectorAll('.case-multi-slot');
-        slots.forEach((slot, idx) => {
-          slot.classList.add('spinning');
-          slotTimers.push(
-            setTimeout(() => {
-              if (!document.body.contains(slot)) return;
-              const g = results[idx];
-              slot.classList.remove('spinning');
-              slot.classList.add(`rarity-glow-${g.rarity}`, 'revealed');
-              slot.innerHTML = `
-                ${giftSvg(g.id, 52)}
-                <strong style="font-size:11px">${g.name}</strong>
-                <span class="text-gold" style="font-size:11px;font-weight:800">${g.stars} ★</span>
-              `;
-              playSound('gem');
-            }, Math.round((spinMs / qty) * (idx + 0.6)))
-          );
-        });
-      }
-
-      spinEndTimer = setTimeout(() => {
-        stopTicks();
-        spinning = false;
-        const actionsEl = modalRoot.querySelector('#case-actions');
-        if (!actionsEl || !document.body.contains(actionsEl)) return;
-        totalOpenedCounter += qty;
-        results.forEach((g) => {
-          liveDrops.unshift({
-            user: s.user.name,
-            giftId: g.id,
-            label: g.name,
-            stars: g.stars,
-            rarity: g.rarity,
-            color: '#6366F1'
-          });
-        });
-        if (liveDrops.length > 14) liveDrops.length = 14;
-
-        const totalVal = results.reduce((acc, g) => acc + g.stars, 0);
-        haptic('success');
-        playSound(totalVal >= 1000 ? 'bigwin' : 'win');
-
-        const summaryHtml =
-          qty === 1
-            ? `<div style="text-align:center;margin-bottom:10px">
-                <div style="display:flex;justify-content:center;margin-bottom:8px">${giftSvg(results[0].id, 92)}</div>
-                <strong style="font-size:16px">${results[0].name}</strong>
-                <div class="text-gold" style="font-size:13px;font-weight:700">Ценность: ${results[0].stars} ★</div>
-              </div>`
-            : `<div style="text-align:center;margin-bottom:10px">
-                <strong style="font-size:15px">Выпало ${qty} подарков!</strong>
-                <div class="text-gold" style="font-size:13px;font-weight:800">Общая ценность: ${totalVal.toLocaleString('ru-RU')} ★</div>
-              </div>`;
-
-        modalRoot.querySelector('#case-actions').innerHTML = `
-          ${summaryHtml}
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <button type="button" class="btn-secondary" id="case-sell-btn">Продать за ${totalVal.toLocaleString('ru-RU')} ★</button>
-            <button type="button" class="btn-primary" id="case-keep-btn">Забрать в инвентарь</button>
-          </div>
-        `;
-
-        modalRoot.querySelector('#case-keep-btn').onclick = () => {
-          results.forEach((g) => addGift(g.id, `Кейс «${box.name}»`));
-          playSound('coin');
-          showToast(qty === 1 ? `${results[0].name} добавлен в инвентарь` : `${qty} подарков добавлены в инвентарь`);
-          cleanupAndClose();
-          onDone();
-        };
-
-        modalRoot.querySelector('#case-sell-btn').onclick = () => {
-          addStars(totalVal, `Продажа из кейса «${box.name}»`);
-          playSound('coin');
-          showToast(`Продано за +${totalVal.toLocaleString('ru-RU')} ★`);
-          cleanupAndClose();
-          onDone();
-        };
-      }, spinMs + 120);
-    };
+    const topupBtn = modalRoot.querySelector('#case-topup-btn');
+    if (topupBtn) {
+      topupBtn.onclick = () => {
+        cleanupAndClose();
+        openCashierModal('deposit');
+      };
+    }
   };
 
   renderModal();
@@ -871,6 +1062,7 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
       <div class="section-title">Инвентарь</div>
       <div class="inline-flex-ic">
         <span class="text-gold" style="font-weight:800">Всего: ${totalValue.toLocaleString('ru-RU')} ★</span>
+        <button type="button" class="hub-banner-cta" id="inv-wd-cashier">Вывести ★</button>
         ${
           s.inventory.length > 0
             ? `<button type="button" class="hub-banner-cta" id="inv-sell-all">Продать всё</button>`
@@ -933,6 +1125,14 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
 
   const goCases = root.querySelector('#inv-go-cases');
   if (goCases) goCases.onclick = onOpenCases;
+
+  const invWdBtn = root.querySelector('#inv-wd-cashier');
+  if (invWdBtn) {
+    invWdBtn.onclick = () => {
+      playSound('click');
+      openCashierModal('withdraw', () => renderInventory(root, onOpenCases, onOpenUpgrade));
+    };
+  }
 
   root.querySelectorAll('.inv-fchip').forEach((b) => {
     b.onclick = () => {
@@ -1231,7 +1431,7 @@ export function renderProfile(root) {
       <span class="new-badge">LVL ${s.level}</span>
     </div>
 
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">
       <div class="panel-card" style="margin:0;text-align:center;padding:10px">
         <div class="muted">Баланс</div>
         <strong class="text-gold">${s.stars.toLocaleString('ru-RU')} ★</strong>
@@ -1244,6 +1444,11 @@ export function renderProfile(root) {
         <div class="muted">Подарки</div>
         <strong class="text-lime">${s.inventory.length}</strong>
       </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+      <button type="button" class="btn-rubup-primary" id="prof-dep-btn">+ Пополнить</button>
+      <button type="button" class="btn-secondary prof-wd-highlight" id="prof-wd-btn">↑ Вывести</button>
     </div>
 
     <div class="panel-card">
@@ -1315,6 +1520,16 @@ export function renderProfile(root) {
     </div>
   `;
 
+  root.querySelector('#prof-dep-btn').onclick = () => {
+    playSound('click');
+    openCashierModal('deposit', () => renderProfile(root));
+  };
+
+  root.querySelector('#prof-wd-btn').onclick = () => {
+    playSound('click');
+    openCashierModal('withdraw', () => renderProfile(root));
+  };
+
   root.querySelectorAll('.prof-htab').forEach((btn) => {
     btn.onclick = () => {
       profileHistTab = btn.dataset.ht;
@@ -1350,57 +1565,157 @@ export function renderProfile(root) {
 }
 
 /* ===========================
-   DEPOSIT MODAL
+   UNIFIED CASHIER (DEPOSIT & WITHDRAW)
    =========================== */
-export function openDepositModal() {
+export function openCashierModal(initialTab = 'deposit', onDone = null) {
   const modalRoot = document.getElementById('modal-root');
-  let tab = 'stars';
+  let mode = initialTab === 'withdraw' ? 'withdraw' : 'deposit';
+  let depTab = 'stars';
+  let wdMethod = 'stars'; // stars | ton | gift
+  let wdAmt = 100;
+  let selectedGiftUid = null;
 
   const render = () => {
     const s = getState();
+    const nftItems = s.inventory.filter((item) => !getGiftById(item.giftId).isStars);
+    if (!selectedGiftUid && nftItems.length > 0) selectedGiftUid = nftItems[0].uid;
+    if (selectedGiftUid && !nftItems.some((i) => i.uid === selectedGiftUid)) {
+      selectedGiftUid = nftItems[0]?.uid || null;
+    }
+
     modalRoot.innerHTML = `
       <div class="modal-backdrop" id="dep-backdrop">
         <div class="modal-sheet">
-          <div class="row-between" style="margin-bottom:12px">
-            <strong style="font-size:18px">Пополнение GIFT MONEY</strong>
+          <div class="row-between" style="margin-bottom:10px">
+            <div>
+              <strong style="font-size:18px">Касса GIFT MONEY</strong>
+              <div class="muted" style="font-size:11.5px">Баланс: <strong class="text-gold">${s.stars.toLocaleString('ru-RU')} ★</strong></div>
+            </div>
             <button type="button" class="back-pill-btn" id="dep-close">✕</button>
           </div>
 
-          <div class="pill-tabs">
-            <button type="button" class="pill-tab inline-flex-ic ${tab === 'stars' ? 'active' : ''}" data-t="stars">${UI_ICONS.star} Stars</button>
-            <button type="button" class="pill-tab inline-flex-ic ${tab === 'ton' ? 'active' : ''}" data-t="ton">${UI_ICONS.ton} TON</button>
-            <button type="button" class="pill-tab inline-flex-ic ${tab === 'promo' ? 'active' : ''}" data-t="promo">${UI_ICONS.ticket} Промо</button>
+          <div class="pill-tabs" style="margin-bottom:12px">
+            <button type="button" class="pill-tab cash-mode-tab ${mode === 'deposit' ? 'active' : ''}" data-m="deposit">Пополнить</button>
+            <button type="button" class="pill-tab cash-mode-tab ${mode === 'withdraw' ? 'active' : ''}" data-m="withdraw">Вывести</button>
           </div>
 
           ${
-            tab === 'stars'
-              ? `<div class="cases-grid">
-                  ${[50, 100, 250, 500, 1000, 2500]
-                    .map(
-                      (amt) => `
-                    <button type="button" class="case-card dep-pack" data-amt="${amt}">
-                      <span style="transform:scale(1.3)">${UI_ICONS.star}</span>
-                      <strong style="font-size:16px">+${amt} Stars</strong>
-                      <span class="muted">Мгновенно</span>
-                    </button>
-                  `
-                    )
-                    .join('')}
-                </div>`
-              : tab === 'ton'
-              ? `<div class="panel-card" style="text-align:center">
-                  <div style="display:flex;justify-content:center;margin-bottom:8px;transform:scale(1.5)">${UI_ICONS.ton}</div>
-                  <strong>${s.tonConnected ? `Подключен: ${s.tonAddress}` : 'Подключите TON-кошелек'}</strong>
-                  <p class="muted" style="margin:6px 0 12px">1 TON = 180 ★ в системе GIFT MONEY</p>
-                  <button type="button" class="btn-primary" id="dep-ton-action">
-                    ${s.tonConnected ? 'Пополнить 1 TON (+180 ★)' : 'Подключить TonConnect'}
-                  </button>
-                </div>`
-              : `<div class="panel-card">
-                  <div class="muted" style="margin-bottom:8px">Введите промокод (<strong class="text-lime">GIFTMONEY</strong>, <strong class="text-lime">START</strong>)</div>
-                  <input type="text" id="dep-promo-in" placeholder="GIFTMONEY" style="width:100%;background:#0B0E1A;border:1px solid var(--border-subtle);border-radius:12px;padding:12px;margin-bottom:10px" />
-                  <button type="button" class="btn-primary" id="dep-promo-go">Активировать (+100 ★)</button>
-                </div>`
+            mode === 'deposit'
+              ? `
+                <div class="pill-tabs">
+                  <button type="button" class="pill-tab dep-sub-tab inline-flex-ic ${depTab === 'stars' ? 'active' : ''}" data-t="stars">${UI_ICONS.star} Stars</button>
+                  <button type="button" class="pill-tab dep-sub-tab inline-flex-ic ${depTab === 'ton' ? 'active' : ''}" data-t="ton">${UI_ICONS.ton} TON</button>
+                  <button type="button" class="pill-tab dep-sub-tab inline-flex-ic ${depTab === 'promo' ? 'active' : ''}" data-t="promo">${UI_ICONS.ticket} Промо</button>
+                </div>
+
+                ${
+                  depTab === 'stars'
+                    ? `<div class="cases-grid">
+                        ${[50, 100, 250, 500, 1000, 2500]
+                          .map(
+                            (amt) => `
+                          <button type="button" class="case-card dep-pack" data-amt="${amt}">
+                            <span style="transform:scale(1.3)">${UI_ICONS.star}</span>
+                            <strong style="font-size:16px">+${amt} Stars</strong>
+                            <span class="muted">Мгновенно</span>
+                          </button>
+                        `
+                          )
+                          .join('')}
+                      </div>`
+                    : depTab === 'ton'
+                    ? `<div class="panel-card" style="text-align:center">
+                        <div style="display:flex;justify-content:center;margin-bottom:8px;transform:scale(1.5)">${UI_ICONS.ton}</div>
+                        <strong>${s.tonConnected ? `Подключен: ${s.tonAddress}` : 'Подключите TON-кошелек'}</strong>
+                        <p class="muted" style="margin:6px 0 12px">1 TON = ${TON_RATE} ★ в системе GIFT MONEY</p>
+                        <button type="button" class="btn-rubup-primary" id="dep-ton-action">
+                          ${s.tonConnected ? `Пополнить 1 TON (+${TON_RATE} ★)` : 'Подключить TonConnect'}
+                        </button>
+                      </div>`
+                    : `<div class="panel-card">
+                        <div class="muted" style="margin-bottom:8px">Введите промокод (<strong class="text-lime">GIFTMONEY</strong>, <strong class="text-lime">START</strong>)</div>
+                        <input type="text" id="dep-promo-in" placeholder="GIFTMONEY" style="width:100%;background:#0B0E1A;border:1px solid var(--border-subtle);border-radius:12px;padding:12px;margin-bottom:10px" />
+                        <button type="button" class="btn-rubup-primary" id="dep-promo-go">Активировать (+100 ★)</button>
+                      </div>`
+                }
+              `
+              : `
+                <div class="pill-tabs">
+                  <button type="button" class="pill-tab wd-sub-tab inline-flex-ic ${wdMethod === 'stars' ? 'active' : ''}" data-w="stars">${UI_ICONS.star} Stars</button>
+                  <button type="button" class="pill-tab wd-sub-tab inline-flex-ic ${wdMethod === 'ton' ? 'active' : ''}" data-w="ton">${UI_ICONS.ton} TON</button>
+                  <button type="button" class="pill-tab wd-sub-tab inline-flex-ic ${wdMethod === 'gift' ? 'active' : ''}" data-w="gift">${UI_ICONS.gift} Подарки (${nftItems.length})</button>
+                </div>
+
+                ${
+                  wdMethod === 'stars'
+                    ? `<div class="panel-card" style="margin-bottom:0">
+                        <label class="muted" style="display:block;font-size:11.5px;margin-bottom:5px">Telegram @username для зачисления Stars:</label>
+                        <input type="text" id="cash-wd-user" value="@${escapeHtml(s.user.username)}" class="rubup-search-in" />
+
+                        <label class="muted" style="display:block;font-size:11.5px;margin-bottom:5px">Сумма вывода (мин. 50 ★):</label>
+                        <div class="rubup-bet-box" style="margin-bottom:8px">
+                          <span class="text-gold">★</span>
+                          <input type="number" min="50" max="${Math.max(50, s.stars)}" value="${Math.min(Math.max(50, s.stars), wdAmt)}" id="cash-wd-amt" />
+                          <button type="button" class="bet-inline-chip wd-qpct" data-p="0.25">25%</button>
+                          <button type="button" class="bet-inline-chip wd-qpct" data-p="0.5">50%</button>
+                          <button type="button" class="bet-inline-chip wd-qpct" data-p="1">МАКС</button>
+                        </div>
+                        <div class="muted" style="font-size:11px;margin-bottom:10px">Комиссия 0% • Выплата в течение 1–3 минут на ваш Telegram-аккаунт.</div>
+                        <button type="button" class="btn-rubup-primary" id="cash-wd-submit" ${s.stars < 50 ? 'disabled' : ''}>
+                          ${s.stars < 50 ? 'Минимум для вывода 50 ★' : `Вывести ${Math.min(s.stars, Math.max(50, wdAmt)).toLocaleString('ru-RU')} ★`}
+                        </button>
+                      </div>`
+                    : wdMethod === 'ton'
+                    ? `<div class="panel-card" style="margin-bottom:0">
+                        <label class="muted" style="display:block;font-size:11.5px;margin-bottom:5px">Адрес TON-кошелька (Tonkeeper / Wallet):</label>
+                        <input type="text" id="cash-wd-ton-addr" value="${escapeHtml(s.tonAddress || 'UQDr9xK4mN8pLq2v...8fW2')}" placeholder="UQ..." class="rubup-search-in" />
+
+                        <label class="muted" style="display:block;font-size:11.5px;margin-bottom:5px">Сколько ★ конвертировать (мин. ${TON_RATE} ★ = 1 TON):</label>
+                        <div class="rubup-bet-box" style="margin-bottom:6px">
+                          <span class="text-gold">★</span>
+                          <input type="number" min="${TON_RATE}" max="${Math.max(TON_RATE, s.stars)}" value="${Math.max(TON_RATE, wdAmt)}" id="cash-wd-ton-amt" />
+                          <button type="button" class="bet-inline-chip wd-ton-q" data-v="180">1 TON</button>
+                          <button type="button" class="bet-inline-chip wd-ton-q" data-v="900">5 TON</button>
+                          <button type="button" class="bet-inline-chip wd-ton-q" data-v="max">МАКС</button>
+                        </div>
+                        <div class="row-between" style="margin-bottom:10px;font-size:12.5px">
+                          <span class="muted">Получите на кошелёк:</span>
+                          <strong style="color:#38BDF8" id="cash-wd-ton-preview">${(Math.max(TON_RATE, wdAmt) / TON_RATE).toFixed(2)} TON</strong>
+                        </div>
+                        <button type="button" class="btn-rubup-primary" id="cash-wd-ton-submit" ${s.stars < TON_RATE ? 'disabled' : ''}>
+                          ${s.stars < TON_RATE ? `Недостаточно ★ (мин. ${TON_RATE} ★)` : 'Вывести TON'}
+                        </button>
+                      </div>`
+                    : `<div class="panel-card" style="margin-bottom:0">
+                        ${
+                          nftItems.length === 0
+                            ? `<div style="text-align:center;padding:18px 8px">
+                                <strong>Нет NFT-подарков в инвентаре</strong>
+                                <div class="muted" style="margin-top:4px">Выбейте подарок в кейсах или Апгрейде — и выведите его прямо в Telegram!</div>
+                              </div>`
+                            : `
+                              <div class="upg-items-grid" style="max-height:175px;margin-bottom:10px">
+                                ${nftItems
+                                  .map((item) => {
+                                    const g = getGiftById(item.giftId);
+                                    return `
+                                      <button type="button" class="upg-item-card cash-wd-gift ${item.uid === selectedGiftUid ? 'active' : ''}" data-uid="${item.uid}">
+                                        ${giftSvg(g.id, 42)}
+                                        <span class="upg-ic-name">${g.name}</span>
+                                        <span class="text-gold" style="font-size:11px;font-weight:800">${g.stars} ★</span>
+                                      </button>
+                                    `;
+                                  })
+                                  .join('')}
+                              </div>
+                              <label class="muted" style="display:block;font-size:11.5px;margin-bottom:5px">Telegram @username получателя:</label>
+                              <input type="text" id="cash-wd-gift-user" value="@${escapeHtml(s.user.username)}" class="rubup-search-in" />
+                              <button type="button" class="btn-rubup-primary" id="cash-wd-gift-submit">Вывести выбранный NFT в TG</button>
+                            `
+                        }
+                      </div>`
+                }
+              `
           }
         </div>
       </div>
@@ -1411,9 +1726,25 @@ export function openDepositModal() {
       if (e.target.id === 'dep-backdrop') closeModal();
     };
 
-    modalRoot.querySelectorAll('.pill-tab').forEach((b) => {
+    modalRoot.querySelectorAll('.cash-mode-tab').forEach((b) => {
       b.onclick = () => {
-        tab = b.dataset.t;
+        mode = b.dataset.m;
+        playSound('click');
+        render();
+      };
+    });
+
+    modalRoot.querySelectorAll('.dep-sub-tab').forEach((b) => {
+      b.onclick = () => {
+        depTab = b.dataset.t;
+        playSound('click');
+        render();
+      };
+    });
+
+    modalRoot.querySelectorAll('.wd-sub-tab').forEach((b) => {
+      b.onclick = () => {
+        wdMethod = b.dataset.w;
         playSound('click');
         render();
       };
@@ -1437,6 +1768,7 @@ export function openDepositModal() {
                   addStars(amt, 'Telegram Stars (XTR)');
                   playSound('win');
                   showToast(`Оплачено +${amt} ★!`);
+                  if (onDone) onDone();
                   closeModal();
                 }
               });
@@ -1450,6 +1782,7 @@ export function openDepositModal() {
         playSound('coin');
         haptic('success');
         showToast(`Баланс пополнен на +${amt} ★!`);
+        if (onDone) onDone();
         closeModal();
       };
     });
@@ -1461,9 +1794,10 @@ export function openDepositModal() {
           toggleTonConnect();
           render();
         } else {
-          addStars(180, 'Пополнение через TON (1 TON)');
+          addStars(TON_RATE, `Пополнение через TON (1 TON)`);
           playSound('coin');
-          showToast('Пополнено +180 ★ через TON!');
+          showToast(`Пополнено +${TON_RATE} ★ через TON!`);
+          if (onDone) onDone();
           closeModal();
         }
       };
@@ -1484,13 +1818,130 @@ export function openDepositModal() {
           playSound('win');
           haptic('success');
           showToast(`+${bonus} ★ по промокоду ${code}!`);
+          if (onDone) onDone();
           closeModal();
         } else {
           showToast('Неверный промокод', 'error');
         }
       };
     }
+
+    // Withdraw Stars handlers
+    const wdAmtIn = modalRoot.querySelector('#cash-wd-amt');
+    if (wdAmtIn) {
+      wdAmtIn.oninput = () => {
+        wdAmt = Math.max(50, Math.floor(Number(wdAmtIn.value) || 50));
+        const btn = modalRoot.querySelector('#cash-wd-submit');
+        if (btn && getState().stars >= 50) {
+          btn.textContent = `Вывести ${Math.min(getState().stars, wdAmt).toLocaleString('ru-RU')} ★`;
+        }
+      };
+    }
+    modalRoot.querySelectorAll('.wd-qpct').forEach((b) => {
+      b.onclick = () => {
+        const p = Number(b.dataset.p);
+        wdAmt = Math.max(50, Math.floor(getState().stars * p));
+        render();
+      };
+    });
+    const wdSubmit = modalRoot.querySelector('#cash-wd-submit');
+    if (wdSubmit) {
+      wdSubmit.onclick = () => {
+        const curStars = getState().stars;
+        const amt = Math.min(curStars, Math.max(50, Math.floor(Number(modalRoot.querySelector('#cash-wd-amt')?.value) || wdAmt)));
+        const user = modalRoot.querySelector('#cash-wd-user')?.value.trim();
+        if (!user || user.length < 2) {
+          showToast('Укажите корректный @username', 'error');
+          return;
+        }
+        if (amt < 50 || curStars < amt) {
+          showToast('Недостаточно Stars (минимум 50 ★)', 'error');
+          return;
+        }
+        const req = addBalanceWithdrawal('stars', amt, user, `${amt} ★`);
+        if (!req) return;
+        playSound('win');
+        haptic('success');
+        showToast(`Заявка ${req.id} на вывод ${amt} ★ → @${req.username} создана!`);
+        if (onDone) onDone();
+        closeModal();
+      };
+    }
+
+    // Withdraw TON handlers
+    const tonAmtIn = modalRoot.querySelector('#cash-wd-ton-amt');
+    if (tonAmtIn) {
+      tonAmtIn.oninput = () => {
+        wdAmt = Math.max(TON_RATE, Math.floor(Number(tonAmtIn.value) || TON_RATE));
+        const prev = modalRoot.querySelector('#cash-wd-ton-preview');
+        if (prev) prev.textContent = `${(wdAmt / TON_RATE).toFixed(2)} TON`;
+      };
+    }
+    modalRoot.querySelectorAll('.wd-ton-q').forEach((b) => {
+      b.onclick = () => {
+        wdAmt = b.dataset.v === 'max' ? Math.max(TON_RATE, getState().stars) : Number(b.dataset.v);
+        render();
+      };
+    });
+    const wdTonSubmit = modalRoot.querySelector('#cash-wd-ton-submit');
+    if (wdTonSubmit) {
+      wdTonSubmit.onclick = () => {
+        const curStars = getState().stars;
+        const amt = Math.max(TON_RATE, Math.floor(Number(modalRoot.querySelector('#cash-wd-ton-amt')?.value) || wdAmt));
+        const addr = modalRoot.querySelector('#cash-wd-ton-addr')?.value.trim();
+        if (!addr || addr.length < 6) {
+          showToast('Введите корректный адрес TON-кошелька', 'error');
+          return;
+        }
+        if (curStars < amt) {
+          showToast('Недостаточно Stars для вывода в TON', 'error');
+          return;
+        }
+        const tonVal = (amt / TON_RATE).toFixed(2);
+        const req = addBalanceWithdrawal('ton', amt, addr, `${tonVal} TON`);
+        if (!req) return;
+        playSound('win');
+        haptic('success');
+        showToast(`Заявка ${req.id} на вывод ${tonVal} TON создана!`);
+        if (onDone) onDone();
+        closeModal();
+      };
+    }
+
+    // Withdraw NFT Gift handlers
+    modalRoot.querySelectorAll('.cash-wd-gift').forEach((b) => {
+      b.onclick = () => {
+        selectedGiftUid = b.dataset.uid;
+        playSound('click');
+        render();
+      };
+    });
+    const wdGiftSubmit = modalRoot.querySelector('#cash-wd-gift-submit');
+    if (wdGiftSubmit) {
+      wdGiftSubmit.onclick = () => {
+        const item = getState().inventory.find((i) => i.uid === selectedGiftUid);
+        if (!item) return;
+        const gift = getGiftById(item.giftId);
+        const user = modalRoot.querySelector('#cash-wd-gift-user')?.value.trim();
+        if (!user || user.length < 2) {
+          showToast('Укажите @username получателя', 'error');
+          return;
+        }
+        const removed = removeGift(item.uid);
+        if (!removed) return;
+        const req = addWithdrawal(gift, user);
+        playSound('win');
+        haptic('success');
+        showToast(`Заявка ${req.id} на вывод ${gift.name} → @${req.username} создана!`);
+        if (onDone) onDone();
+        closeModal();
+      };
+    }
   };
 
   render();
+}
+
+export function openDepositModal() {
+  openCashierModal('deposit');
 }

@@ -29,6 +29,7 @@
 
         <nav class="desktop-nav" aria-label="Разделы">
           <button type="button" class="top-nav-item active" data-tab="hub">Игры</button>
+          <button type="button" class="top-nav-item" data-tab="sports">Спорт <span class="live-tag">LIVE</span></button>
           <button type="button" class="top-nav-item" data-tab="cases">Кейсы <span class="free-tag">Бесплатно</span></button>
           <button type="button" class="top-nav-item" data-tab="earn">Задания</button>
           <button type="button" class="top-nav-item" data-tab="leaders">Бонусы и Топ</button>
@@ -51,6 +52,7 @@
             <span class="bal-num" id="top-stars">250</span>
             <span class="bal-ton-mini" id="top-ton" title="TON"></span>
             <button class="deposit-cta-btn" id="top-deposit-btn" type="button">Пополнить</button>
+            <button class="withdraw-cta-btn" id="top-withdraw-btn" type="button">Вывод</button>
           </div>
 
           <button class="user-avatar-btn" id="top-user-btn" type="button" aria-label="Профиль">
@@ -119,14 +121,12 @@
           <span>Задания</span>
         </button>
 
-        <button class="dock-item" data-tab="leaders" type="button">
+        <button class="dock-item" data-tab="sports" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-            <path d="M4 22h16" />
-            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+            <circle cx="12" cy="12" r="9" />
+            <polygon points="12 7 16 10 14.5 15 9.5 15 8 10" />
           </svg>
-          <span>Лидеры</span>
+          <span>Спорт</span>
         </button>
 
         <button class="dock-item" data-tab="cases" type="button">

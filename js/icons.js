@@ -102,8 +102,35 @@ export const CASE_SVGS = {
 
 export function giftSvg(giftId, size = 56) {
   const g = getGiftById(giftId);
+  if (g.isStars) {
+    return `<span class="gift-svg-wrap gift-star-badge" style="width:${size}px;height:${size}px">
+      <svg viewBox="0 0 64 64" fill="none" style="width:100%;height:100%">
+        <defs>
+          <radialGradient id="stBg_${size}" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#FEF08A"/>
+            <stop offset="50%" stop-color="#F59E0B"/>
+            <stop offset="100%" stop-color="#B45309"/>
+          </radialGradient>
+        </defs>
+        <circle cx="32" cy="32" r="27" fill="rgba(245,158,11,0.16)" stroke="rgba(251,191,36,0.45)" stroke-width="2"/>
+        <path d="M32 10l6.6 13.4 14.8 2.1-10.7 10.4 2.5 14.7L32 43.7l-13.2 6.9 2.5-14.7L10.6 25.5l14.8-2.1L32 10z" fill="url(#stBg_${size})" stroke="#FEF9C3" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+    </span>`;
+  }
   return `<span class="gift-svg-wrap" style="width:${size}px;height:${size}px"><img class="gift-real-img" src="${g.image}" alt="${g.name}" loading="lazy" /></span>`;
 }
+
+export const STORM_SVGS = {
+  pepe: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="27" fill="#172038"/><path d="M16 40c0-11 7-17 16-17s16 6 16 17c0 6-6 10-16 10s-16-4-16-10z" fill="#22C55E" stroke="#86EFAC" stroke-width="2"/><circle cx="24" cy="24" r="6.5" fill="#fff" stroke="#16A34A" stroke-width="1.6"/><circle cx="40" cy="24" r="6.5" fill="#fff" stroke="#16A34A" stroke-width="1.6"/><circle cx="25" cy="24" r="2.7" fill="#0F172A"/><circle cx="41" cy="24" r="2.7" fill="#0F172A"/><path d="M21 39c4 3 18 3 22 0" stroke="#F43F5E" stroke-width="3.6" stroke-linecap="round"/><path d="M32 34l4-4a3 3 0 014 4l-8 8-8-8a3 3 0 014-4l4 4z" fill="#EC4899" stroke="#FBCFE8" stroke-width="1.2"/></svg>`,
+  tg_cap: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="27" fill="#172038"/><path d="M13 39c0-13 9-20 19-20s19 7 19 20H13z" fill="#27272A" stroke="#71717A" stroke-width="2"/><path d="M28 39h24c0 5-6 8-14 8H19" fill="#18181B" stroke="#52525B" stroke-width="2"/><path d="M38 26l-12 5 4 1.5 2 4.5 2-3.5 3.5 2L38 26z" fill="#38BDF8"/></svg>`,
+  mushroom: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="27" fill="#172038"/><rect x="26" y="34" width="12" height="17" rx="5.5" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/><path d="M12 36c0-12 9-21 20-21s20 9 20 21H12z" fill="#EF4444" stroke="#FCA5A5" stroke-width="2"/><circle cx="24" cy="26" r="3.4" fill="#fff"/><circle cx="35" cy="21" r="2.8" fill="#fff"/><circle cx="41" cy="29" r="2.4" fill="#fff"/></svg>`,
+  gingerbread: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="27" fill="#172038"/><circle cx="32" cy="21" r="8.5" fill="#D97706" stroke="#FCD34D" stroke-width="1.8"/><path d="M18 30h28c2 0 3 4 0 5l-6 1 3 13c1 3-4 4-6 1l-5-8-5 8c-2 3-7 2-6-1l3-13-6-1c-3-1-2-5 0-5z" fill="#D97706" stroke="#FCD34D" stroke-width="1.8"/><circle cx="29" cy="20" r="1.5" fill="#fff"/><circle cx="35" cy="20" r="1.5" fill="#fff"/><path d="M29 29l6 3M35 29l-6 3" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="36" r="1.8" fill="#22C55E"/></svg>`,
+  helmet: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="27" fill="#172038"/><path d="M22 14c7-4 17-2 22 6l-10 2c-4-3-8-3-12-8z" fill="#EF4444" stroke="#FCA5A5" stroke-width="1.4"/><path d="M18 32c0-10 6-15 15-15s14 6 14 16v14H35V35h-6v12H18V32z" fill="#F59E0B" stroke="#FEF08A" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  clover: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="27" fill="#172038"/><circle cx="25" cy="24" r="7" fill="#22C55E" stroke="#86EFAC" stroke-width="1.8"/><circle cx="39" cy="24" r="7" fill="#22C55E" stroke="#86EFAC" stroke-width="1.8"/><circle cx="25" cy="36" r="7" fill="#16A34A" stroke="#86EFAC" stroke-width="1.8"/><circle cx="39" cy="36" r="7" fill="#16A34A" stroke="#86EFAC" stroke-width="1.8"/><path d="M32 34l9 15" stroke="#FBBF24" stroke-width="3.6" stroke-linecap="round"/></svg>`,
+  witch_hat: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="27" fill="#172038"/><path d="M35 12l9 26H20l9-18 6-8z" fill="#7C3AED" stroke="#C4B5FD" stroke-width="2" stroke-linejoin="round"/><ellipse cx="32" cy="40" rx="20" ry="5" fill="#6D28D9" stroke="#C4B5FD" stroke-width="2"/><rect x="24" y="34" width="16" height="4" rx="1.5" fill="#F59E0B"/></svg>`,
+  crystal: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="27" fill="#172038"/><path d="M32 10l12 14-4 24-8 6-8-6-4-24 12-14z" fill="#38BDF8" stroke="#E0F2FE" stroke-width="2"/><path d="M16 26l8 6-2 18-8-6 2-18z" fill="#0284C7" stroke="#BAE6FD" stroke-width="1.6"/><path d="M48 26l-8 6 2 18 8-6-2-18z" fill="#0EA5E9" stroke="#BAE6FD" stroke-width="1.6"/><path d="M32 10v44" stroke="rgba(255,255,255,0.55)" stroke-width="1.4"/></svg>`,
+  scatter: `<svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="27" fill="#2A1247" stroke="#FBBF24" stroke-width="2.4"/><path d="M34 11L19 34h11l-3 19 18-24H33l1-18z" fill="#FDE047" stroke="#FFFBEB" stroke-width="1.8" stroke-linejoin="round"/></svg>`
+};
 
 export const GAME_SPRITES = {
   rocket: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 80" width="140" height="80" fill="none">

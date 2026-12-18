@@ -1,4 +1,11 @@
 export const GIFTS = [
+  { id: 'stars_15', name: '15 ★', stars: 15, rarity: 'common', nft: false, isStars: true, bg: 'linear-gradient(135deg, #272210 0%, #141108 100%)', image: '' },
+  { id: 'stars_35', name: '35 ★', stars: 35, rarity: 'common', nft: false, isStars: true, bg: 'linear-gradient(135deg, #2e2611 0%, #161208 100%)', image: '' },
+  { id: 'stars_75', name: '75 ★', stars: 75, rarity: 'common', nft: false, isStars: true, bg: 'linear-gradient(135deg, #3b2d12 0%, #1a1408 100%)', image: '' },
+  { id: 'stars_180', name: '180 ★', stars: 180, rarity: 'rare', nft: false, isStars: true, bg: 'linear-gradient(135deg, #1d3557 0%, #0d1829 100%)', image: '' },
+  { id: 'stars_350', name: '350 ★', stars: 350, rarity: 'rare', nft: false, isStars: true, bg: 'linear-gradient(135deg, #24406b 0%, #0f1b2e 100%)', image: '' },
+  { id: 'stars_650', name: '650 ★', stars: 650, rarity: 'epic', nft: false, isStars: true, bg: 'linear-gradient(135deg, #43226b 0%, #1a0d2b 100%)', image: '' },
+  { id: 'stars_1100', name: '1 100 ★', stars: 1100, rarity: 'epic', nft: false, isStars: true, bg: 'linear-gradient(135deg, #5c2875 0%, #240e30 100%)', image: '' },
   { id: 'bday_candle', name: 'B-Day Candle', stars: 25, rarity: 'common', nft: false, bg: 'linear-gradient(135deg, #272e3f 0%, #141824 100%)', image: 'https://nft.fragment.com/gift/bdaycandle-1.medium.jpg' },
   { id: 'lol_pop', name: 'Lol Pop', stars: 50, rarity: 'common', nft: false, bg: 'linear-gradient(135deg, #3b1d36 0%, #1a0f1c 100%)', image: 'https://nft.fragment.com/gift/lolpop-1.medium.jpg' },
   { id: 'happy_brownie', name: 'Happy Brownie', stars: 482, rarity: 'rare', nft: true, bg: 'linear-gradient(135deg, #855e18 0%, #3b2608 100%)', image: 'https://nft.fragment.com/gift/happybrownie-1.medium.jpg' },
@@ -34,7 +41,7 @@ export const CASES = [
     color: '#FFB800',
     image: 'assets/case_free.jpg',
     cooldownMs: 3600000,
-    drops: ['bday_candle', 'lol_pop', 'money_pot', 'happy_brownie']
+    drops: ['stars_15', 'bday_candle', 'stars_35', 'lol_pop', 'money_pot', 'happy_brownie']
   },
   {
     id: 'free_daily',
@@ -45,7 +52,7 @@ export const CASES = [
     color: '#22C55E',
     image: 'assets/case_free_daily.jpg',
     cooldownMs: 3600000,
-    drops: ['bday_candle', 'lol_pop', 'happy_brownie', 'sleigh_bell']
+    drops: ['stars_15', 'bday_candle', 'lol_pop', 'stars_75', 'happy_brownie', 'sleigh_bell']
   },
   {
     id: 'free_night',
@@ -56,7 +63,7 @@ export const CASES = [
     color: '#8B5CF6',
     image: 'assets/case_free_night.jpg',
     cooldownMs: 3600000,
-    drops: ['lol_pop', 'perfume_bottle', 'magic_potion', 'voodoo_doll']
+    drops: ['stars_15', 'lol_pop', 'stars_75', 'perfume_bottle', 'magic_potion', 'voodoo_doll']
   },
   // Платные (6)
   {
@@ -67,7 +74,7 @@ export const CASES = [
     tags: ['newyear'],
     color: '#22C55E',
     image: 'assets/case_lucky.jpg',
-    drops: ['bday_candle', 'lol_pop', 'money_pot', 'happy_brownie', 'sleigh_bell', 'pretty_posy']
+    drops: ['stars_15', 'bday_candle', 'stars_35', 'lol_pop', 'money_pot', 'happy_brownie', 'sleigh_bell']
   },
   {
     id: 'neon',
@@ -77,7 +84,7 @@ export const CASES = [
     tags: ['tg'],
     color: '#6366F1',
     image: 'assets/case_neon.jpg',
-    drops: ['lol_pop', 'happy_brownie', 'magic_potion', 'sleigh_bell', 'snoop_cigar', 'voodoo_doll']
+    drops: ['stars_35', 'lol_pop', 'stars_75', 'happy_brownie', 'magic_potion', 'sleigh_bell', 'voodoo_doll']
   },
   {
     id: 'cyber_pepe',
@@ -87,7 +94,7 @@ export const CASES = [
     tags: ['tg'],
     color: '#3B82F6',
     image: 'assets/case_cyber_pepe.jpg',
-    drops: ['money_pot', 'pretty_posy', 'voodoo_doll', 'snoop_cigar', 'swiss_watch', 'plush_pepe']
+    drops: ['stars_75', 'stars_180', 'money_pot', 'pretty_posy', 'voodoo_doll', 'swiss_watch', 'plush_pepe']
   },
   {
     id: 'dark_black',
@@ -97,7 +104,7 @@ export const CASES = [
     tags: ['newyear'],
     color: '#A855F7',
     image: 'assets/case_dark_black.jpg',
-    drops: ['perfume_bottle', 'voodoo_doll', 'scared_cat', 'loot_bag', 'low_rider', 'astral_shard']
+    drops: ['stars_180', 'stars_350', 'perfume_bottle', 'scared_cat', 'loot_bag', 'low_rider', 'astral_shard']
   },
   {
     id: 'ton_whale',
@@ -107,7 +114,7 @@ export const CASES = [
     tags: ['tg'],
     color: '#0098EA',
     image: 'assets/case_ton_whale.jpg',
-    drops: ['signet_ring', 'low_rider', 'ion_gem', 'swiss_watch', 'astral_shard', 'durovs_cap']
+    drops: ['stars_180', 'stars_350', 'magic_potion', 'signet_ring', 'low_rider', 'ion_gem', 'durovs_cap']
   },
   {
     id: 'millionaire',
@@ -117,7 +124,7 @@ export const CASES = [
     tags: ['collections'],
     color: '#FFB800',
     image: 'assets/case_millionaire.jpg',
-    drops: ['swiss_watch', 'low_rider', 'ion_gem', 'precious_peach', 'durovs_cap', 'heart_locket', 'plush_pepe']
+    drops: ['stars_350', 'stars_650', 'magic_potion', 'swiss_watch', 'ion_gem', 'precious_peach', 'durovs_cap', 'plush_pepe']
   },
   // Коллекции (3)
   {
@@ -128,7 +135,7 @@ export const CASES = [
     tags: ['collections'],
     color: '#FF4757',
     image: 'assets/case_ufc_champ.jpg',
-    drops: ['snoop_cigar', 'mini_oscar', 'loot_bag', 'swiss_watch', 'durovs_cap', 'heart_locket']
+    drops: ['stars_180', 'stars_350', 'perfume_bottle', 'snoop_cigar', 'mini_oscar', 'loot_bag', 'durovs_cap']
   },
   {
     id: 'tg_og',
@@ -138,7 +145,7 @@ export const CASES = [
     tags: ['collections', 'tg'],
     color: '#3B82F6',
     image: 'assets/case_tg_og.jpg',
-    drops: ['signet_ring', 'scared_cat', 'swiss_watch', 'astral_shard', 'durovs_cap', 'plush_pepe']
+    drops: ['stars_350', 'stars_650', 'happy_brownie', 'signet_ring', 'scared_cat', 'astral_shard', 'plush_pepe']
   },
   {
     id: 'mythic_nft',
@@ -148,7 +155,7 @@ export const CASES = [
     tags: ['collections', 'newyear'],
     color: '#8B5CF6',
     image: 'assets/case_mythic_nft.jpg',
-    drops: ['ion_gem', 'astral_shard', 'precious_peach', 'durovs_cap', 'heart_locket', 'plush_pepe']
+    drops: ['stars_650', 'stars_1100', 'snoop_cigar', 'ion_gem', 'astral_shard', 'precious_peach', 'heart_locket', 'plush_pepe']
   }
 ];
 
@@ -173,6 +180,16 @@ export const GAMES = [
     image: 'assets/ufc.jpg'
   },
   {
+    id: 'sports',
+    title: 'Спорт',
+    players: 1640,
+    pvp: false,
+    featured: true,
+    isLiveSports: true,
+    isTab: 'sports',
+    image: ''
+  },
+  {
     id: 'upgrade',
     title: 'Апгрейд',
     players: 912,
@@ -182,35 +199,21 @@ export const GAMES = [
   {
     id: 'storm',
     title: 'Шторм',
-    players: 164,
+    players: 418,
     pvp: false,
     image: 'assets/candy.jpg'
   },
   {
     id: 'rocket',
     title: 'Ракетка',
-    players: 185,
+    players: 385,
     pvp: false,
     image: 'assets/spin.jpg'
   },
   {
-    id: 'cases_pvp',
-    title: 'Кейс-батл',
-    players: 2887,
-    pvp: true,
-    image: 'assets/case_cyber_pepe.jpg'
-  },
-  {
-    id: 'flight',
-    title: 'Рейс',
-    players: 201,
-    pvp: false,
-    image: 'assets/avia.jpg'
-  },
-  {
     id: 'mines',
     title: 'Мины',
-    players: 73,
+    players: 173,
     pvp: false,
     image: 'assets/mines.jpg'
   },
@@ -224,7 +227,7 @@ export const GAMES = [
   {
     id: 'blackjack',
     title: 'Блэкджек',
-    players: 85,
+    players: 115,
     pvp: false,
     image: 'assets/case_millionaire.jpg'
   },

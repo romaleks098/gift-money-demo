@@ -66,6 +66,7 @@ button {
   background: transparent;
   position: relative;
   padding-bottom: 92px;
+  overflow-x: clip;
 }
 
 /* Top Bar */
@@ -3042,6 +3043,16 @@ button {
   font-weight: 800;
 }
 
+.live-tag {
+  font-size: 9.5px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.2);
+  border: 1px solid rgba(34, 197, 94, 0.55);
+  color: #4ADE80;
+  font-weight: 900;
+}
+
 .rubup-top-right {
   display: flex;
   align-items: center;
@@ -3051,7 +3062,7 @@ button {
 .balance-pill-rubup {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   padding: 4px 4px 4px 10px;
   border-radius: 999px;
   background: var(--bg-surface);
@@ -3065,13 +3076,33 @@ button {
 }
 
 .deposit-cta-btn {
-  padding: 7px 14px;
+  padding: 7px 12px;
   border-radius: 999px;
   background: linear-gradient(135deg, #6366F1, #7C3AED);
   color: #FFFFFF;
   font-size: 12px;
   font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
   box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+}
+
+.withdraw-cta-btn {
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #4ADE80;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.withdraw-cta-btn:hover {
+  background: rgba(34, 197, 94, 0.28);
+  border-color: #22C55E;
 }
 
 .user-avatar-btn {
@@ -3081,6 +3112,8 @@ button {
 
 .app-view {
   padding: 14px 16px 24px;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 /* Mobile bottom dock hidden on wide desktop */
@@ -3493,10 +3526,15 @@ button {
   align-items: start;
 }
 
+.rubup-2col > * {
+  min-width: 0;
+}
+
 .rubup-left-panel {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .bet-amount-card {
@@ -3504,6 +3542,7 @@ button {
   border: 1px solid var(--border-subtle);
   border-radius: 18px;
   padding: 12px;
+  min-width: 0;
 }
 
 .rubup-bet-box {
@@ -3531,6 +3570,7 @@ button {
   border-radius: 22px;
   padding: 14px;
   min-height: 360px;
+  min-width: 0;
   position: relative;
   overflow: hidden;
 }
@@ -3809,27 +3849,74 @@ button {
   white-space: nowrap;
 }
 
-/* 2. Storm 6x5 Slot */
+/* 2. Storm 6x5 Slot (RubUP / Sweet Bonanza Style) */
 .storm-stage {
-  background: radial-gradient(circle at 50% 25%, #581C87 0%, #2E1065 45%, #110B29 100%);
-  border: 1px solid rgba(168, 85, 247, 0.35);
+  background: radial-gradient(circle at 50% 25%, #6D28D9 0%, #3B0764 46%, #13092D 100%);
+  border: 1px solid rgba(168, 85, 247, 0.42);
   border-radius: 22px;
   padding: 14px;
+  box-shadow: inset 0 0 60px rgba(192, 132, 252, 0.14);
+}
+
+.storm-stage.freespins {
+  background: radial-gradient(circle at 50% 20%, #BE185D 0%, #581C87 48%, #15092B 100%);
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow: 0 0 36px rgba(236, 72, 153, 0.25), inset 0 0 60px rgba(251, 191, 36, 0.14);
 }
 
 .storm-top-info {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 10px;
 }
 
+.storm-hud-left,
+.storm-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .storm-status-pill {
-  padding: 5px 12px;
+  padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(11, 14, 27, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 12px;
   font-weight: 700;
+}
+
+.storm-fs-badge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #F59E0B, #EA580C);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.storm-mult-badge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(236, 72, 153, 0.3);
+  border: 1px solid rgba(244, 114, 182, 0.65);
+  color: #FDE047;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.storm-cascade-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.28);
+  border: 1px solid rgba(129, 140, 248, 0.6);
+  color: #E0E7FF;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .storm-win-pill {
@@ -3853,41 +3940,79 @@ button {
   grid-template-columns: repeat(6, 1fr);
   gap: 7px;
   flex: 1;
-  max-width: 580px;
-  background: rgba(15, 18, 33, 0.72);
+  max-width: 560px;
+  background: rgba(15, 18, 36, 0.82);
   padding: 10px;
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(192, 132, 252, 0.24);
+  box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.55);
 }
 
 .storm-cell {
   aspect-ratio: 1;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
+  border-radius: 14px;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.08), rgba(11, 14, 28, 0.65));
+  border: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 4px;
   position: relative;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
 }
 
-.storm-cell img {
-  width: 82%;
-  height: 82%;
-  object-fit: contain;
-  border-radius: 8px;
+.storm-cell svg {
+  width: 84%;
+  height: 84%;
+}
+
+.storm-cell.tumble-in {
+  animation: stormTumble 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes stormTumble {
+  0% {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.88);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .storm-cell.hit-pop {
-  background: rgba(250, 204, 21, 0.25);
-  box-shadow: 0 0 16px rgba(250, 204, 21, 0.65);
-  transform: scale(1.06);
+  background: rgba(250, 204, 21, 0.24);
+  border-color: rgba(253, 224, 71, 0.85);
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.65);
+  transform: scale(1.08);
 }
 
-.storm-bomb-txt {
+.storm-cell.bomb-boom {
+  background: rgba(236, 72, 153, 0.34);
+  border-color: #F472B6;
+  box-shadow: 0 0 24px rgba(236, 72, 153, 0.85);
+  transform: scale(1.12);
+}
+
+.storm-cell.scatter {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.2), rgba(42, 18, 71, 0.85));
+}
+
+.storm-bomb-txt,
+.storm-scatter-txt {
   position: absolute;
   bottom: 2px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(11, 14, 27, 0.88);
+  font-family: 'Outfit', sans-serif;
   font-size: 10px;
   font-weight: 900;
   color: #FDE047;
@@ -3895,16 +4020,22 @@ button {
 }
 
 .storm-side-crystal {
-  width: 84px;
+  width: 92px;
   padding: 14px 8px;
   border-radius: 18px;
-  background: rgba(15, 18, 33, 0.6);
-  border: 1px solid rgba(236, 72, 153, 0.45);
+  background: rgba(15, 18, 33, 0.72);
+  border: 1px solid rgba(236, 72, 153, 0.5);
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
   gap: 4px;
   font-family: 'Outfit', sans-serif;
+}
+
+.storm-side-crystal svg {
+  width: 54px;
+  height: 54px;
 }
 
 .storm-bottom-bar {
@@ -3917,75 +4048,179 @@ button {
 }
 
 .storm-buy-bonus,
-.storm-double-btn,
-.flight-water-btn {
+.storm-double-btn {
   padding: 8px 14px;
   border-radius: 14px;
-  background: rgba(15, 18, 33, 0.8);
-  border: 1px solid var(--border-strong);
+  background: rgba(15, 18, 33, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  gap: 8px;
   font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s, background 0.16s, transform 0.12s;
 }
 
-.storm-double-btn.active,
-.flight-water-btn.active {
-  background: rgba(16, 185, 129, 0.22);
+.storm-buy-bonus > div,
+.storm-double-btn > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.storm-bb-ico {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+}
+
+.storm-double-btn.active {
+  background: rgba(16, 185, 129, 0.24);
   border-color: #10B981;
+}
+
+.storm-switch {
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.16s;
+}
+
+.storm-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.16s;
+}
+
+.storm-switch.on {
+  background: #22C55E;
+}
+
+.storm-switch.on::after {
+  transform: translateX(12px);
 }
 
 .storm-bet-stepper {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 6px 12px;
   border-radius: 14px;
-  background: rgba(15, 18, 33, 0.85);
+  background: rgba(15, 18, 33, 0.88);
   border: 1px solid var(--border-subtle);
+}
+
+.storm-bet-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.storm-bet-center span {
+  font-size: 10px;
+  color: var(--text-secondary);
 }
 
 .storm-bet-stepper button {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 8px;
   background: var(--bg-surface-2);
   font-weight: 900;
+  cursor: pointer;
 }
 
-.storm-mini-toggle {
-  padding: 10px 12px;
+.storm-speed-btn,
+.storm-auto-btn {
+  padding: 8px 12px;
   border-radius: 12px;
-  background: rgba(15, 18, 33, 0.85);
+  background: rgba(15, 18, 33, 0.86);
   border: 1px solid var(--border-subtle);
-  font-size: 12px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
   font-weight: 700;
+  cursor: pointer;
 }
 
-.storm-mini-toggle.active {
-  border-color: #818CF8;
-  color: #818CF8;
+.storm-speed-bars {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.storm-speed-bars span {
+  width: 10px;
+  height: 5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.storm-speed-bars span.on {
+  background: #A855F7;
 }
 
 .storm-spin-circle {
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   background: linear-gradient(135deg, #6366F1, #8B5CF6);
   color: #fff;
-  font-size: 22px;
-  font-weight: 900;
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+  transition: transform 0.14s, filter 0.16s;
 }
 
-.storm-spin-circle.cashout {
-  background: linear-gradient(135deg, #16A34A, #22C55E);
+.storm-spin-circle svg {
+  width: 24px;
+  height: 24px;
 }
 
-/* 3. Rocket Stage */
+.storm-spin-circle.spinning svg {
+  animation: stormSpinBtn 0.9s linear infinite;
+}
+
+@keyframes stormSpinBtn {
+  to { transform: rotate(360deg); }
+}
+
+.storm-spin-circle:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+/* 3. Rocket Stage & Mobile-First Controls */
+.rocket-controls-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-rubup-primary.queued-bet {
+  background: linear-gradient(135deg, #D97706, #F59E0B);
+  color: #0F1221;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+}
+
 .rocket-stage-wrap {
   padding: 0;
   min-height: 400px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .rocket-hist-strip {
@@ -4444,29 +4679,52 @@ button {
   }
 
   .rubup-topbar {
-    padding: 8px 10px;
+    padding: 7px 10px;
   }
 
-  .rubup-top-left {
-    gap: 8px;
-  }
-
-  .brand-logo {
-    font-size: 14px;
-  }
-
-  .rubup-top-right {
+  .rubup-top-inner {
     gap: 6px;
   }
 
-  .balance-pill-rubup {
-    gap: 5px;
-    padding: 3px 3px 3px 8px;
+  .rubup-top-left {
+    gap: 6px;
   }
 
-  .deposit-cta-btn {
-    padding: 6px 10px;
-    font-size: 11px;
+  .brand-logo {
+    font-size: 13px;
+  }
+
+  .rubup-top-right {
+    gap: 5px;
+  }
+
+  .sound-toggle-btn {
+    width: 28px;
+    height: 28px;
+    padding: 5px;
+  }
+
+  .balance-pill-rubup {
+    gap: 4px;
+    padding: 3px 3px 3px 7px;
+  }
+
+  .bal-num {
+    font-size: 12px;
+  }
+
+  .bal-ton-mini {
+    display: none;
+  }
+
+  .deposit-cta-btn,
+  .withdraw-cta-btn {
+    padding: 5px 8px;
+    font-size: 10.5px;
+  }
+
+  .online-pill {
+    display: none;
   }
 
   .user-avatar {
@@ -4508,8 +4766,39 @@ button {
   .promo-grid,
   .rubup-2col,
   .upgrade-3col,
-  .upgrade-pickers-2col {
+  .upgrade-pickers-2col,
+  .sports-2col {
     grid-template-columns: 1fr;
+  }
+
+  /* Mobile Rocket: Stage on Top, Action Button Immediately Beneath */
+  .rocket-layout .rocket-stage-wrap {
+    order: -1;
+    min-height: 235px;
+  }
+
+  .rocket-layout .rocket-canvas {
+    height: 195px;
+  }
+
+  .rocket-layout .rocket-left {
+    gap: 8px;
+  }
+
+  .rocket-layout .rocket-main-btn {
+    order: -1;
+    padding: 14px 16px;
+    font-size: 15px;
+  }
+
+  .rocket-controls-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rocket-controls-grid .bet-amount-card {
+    padding: 10px;
   }
 
   .rubup-games-grid {
@@ -4625,4 +4914,385 @@ button {
   font-weight: 700;
   color: #E2E8F0;
   text-align: center;
+}
+
+
+/* Sports Hub Art & Card */
+.sport-hub-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+.sport-hub-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.rubup-game-card.sports-featured {
+  border-color: rgba(34, 197, 94, 0.5);
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.16), 0 10px 28px rgba(0, 0, 0, 0.65);
+}
+
+.featured-badge.sports-live {
+  background: linear-gradient(135deg, #16A34A, #22C55E);
+  box-shadow: 0 2px 10px rgba(34, 197, 94, 0.45);
+}
+
+/* Cases Overhaul & Chances */
+.open-case-card {
+  cursor: pointer;
+}
+
+.case-open-pill {
+  cursor: pointer;
+  display: inline-block;
+  text-align: center;
+}
+
+.case-open-pill.cooldown {
+  background: #1C223B;
+  color: var(--text-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tg-nft-chance {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.85);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.tg-nft-star-wrap {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 0;
+}
+
+.case-win-banner {
+  text-align: center;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(15, 18, 33, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.case-result-actions-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.case-result-actions-grid.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+.case-result-actions-grid.three {
+  grid-template-columns: 1.15fr 1fr 0.85fr;
+}
+
+.prof-wd-highlight {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.48);
+  color: #4ADE80;
+}
+
+.prof-wd-highlight:hover:not(:disabled) {
+  background: rgba(34, 197, 94, 0.24);
+  border-color: #22C55E;
+}
+
+/* Sports Betting Module */
+.sports-title-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22C55E;
+  box-shadow: 0 0 10px #22C55E;
+  display: inline-block;
+}
+
+.sp-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #22C55E;
+  color: #050507;
+  font-size: 10.5px;
+  font-weight: 900;
+  margin-left: 4px;
+}
+
+.sp-cat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.sp-cat-svg {
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+}
+
+.sp-cat-svg svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sports-2col {
+  display: grid;
+  grid-template-columns: 1fr 330px;
+  gap: 14px;
+  align-items: start;
+}
+
+.sports-matches-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sport-match-card {
+  background: linear-gradient(180deg, #161B33 0%, #111528 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.sport-match-card.is-live {
+  border-color: rgba(34, 197, 94, 0.28);
+}
+
+.sport-match-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sport-league {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.sport-time-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.sport-time-badge.live {
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ADE80;
+}
+
+.sport-teams-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sport-teams-names {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sport-team-line {
+  font-size: 14px;
+  font-weight: 800;
+  color: #F8FAFC;
+}
+
+.sport-score-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 32px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: #0B0E1B;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 900;
+  color: #4ADE80;
+}
+
+.sport-vs-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sport-odds-row {
+  display: grid;
+  gap: 6px;
+}
+
+.sport-odd-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #0B0E1C;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.12s;
+}
+
+.sport-odd-btn:hover {
+  border-color: rgba(99, 102, 241, 0.55);
+  background: #141A33;
+}
+
+.sport-odd-btn.active {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.32), rgba(124, 58, 237, 0.32));
+  border-color: #6366F1;
+  box-shadow: 0 0 12px rgba(99, 102, 241, 0.25);
+}
+
+.odd-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.sport-odd-btn.active .odd-lbl {
+  color: #E0E7FF;
+}
+
+.odd-val {
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  color: #FDE047;
+}
+
+.sports-coupon-col {
+  position: sticky;
+  top: 66px;
+}
+
+.coupon-empty-box {
+  padding: 18px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 12px;
+  background: #0B0E1B;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+.coupon-legs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+
+.coupon-leg-item {
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: #0B0E1B;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.coupon-leg-del {
+  font-size: 11px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.coupon-summary-box {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.28);
+}
+
+.sport-coupon-history-card {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: #0B0E1B;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sp-bet-status {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.sp-bet-status.active {
+  background: rgba(245, 158, 11, 0.18);
+  color: #FBBF24;
+}
+
+.sp-bet-status.won {
+  background: rgba(34, 197, 94, 0.18);
+  color: #4ADE80;
+}
+
+.sp-bet-status.lost {
+  background: rgba(239, 68, 68, 0.18);
+  color: #F87171;
+}
+
+@media (max-width: 820px) {
+  .sports-coupon-col {
+    position: static;
+  }
+}
+
+@media (max-width: 520px) {
+  .user-avatar-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 350px) {
+  .rocket-controls-grid {
+    grid-template-columns: 1fr;
+  }
 }

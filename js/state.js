@@ -46,6 +46,8 @@ const defaultState = () => {
     dailyStreak: 0,
     lastDailyAt: 0,
     lastFreeCaseAt: 0,
+    freeCaseCooldowns: {},
+    sportsBets: [],
     tonConnected: false,
     tonAddress: '',
     farming: {
@@ -81,6 +83,8 @@ function loadState() {
       farming: { ...base.farming, ...(parsed.farming || {}) },
       betHistory: Array.isArray(parsed.betHistory) ? parsed.betHistory : [],
       withdrawals: Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [],
+      freeCaseCooldowns: parsed.freeCaseCooldowns && typeof parsed.freeCaseCooldowns === 'object' ? parsed.freeCaseCooldowns : {},
+      sportsBets: Array.isArray(parsed.sportsBets) ? parsed.sportsBets : [],
       inventory: Array.isArray(parsed.inventory) ? parsed.inventory : base.inventory,
       history: Array.isArray(parsed.history) ? parsed.history : base.history,
       completedTasks: Array.isArray(parsed.completedTasks) ? parsed.completedTasks : [],
@@ -268,18 +272,63 @@ export function addWithdrawal(gift, username) {
   const cleanUser = String(username || state.user.username || 'user').replace(/^@+/, '');
   const req = {
     id: `wd_${Date.now().toString().slice(-6)}`,
+    type: 'gift',
     giftId: gift.id,
     giftName: gift.name,
     stars: gift.stars,
     username: cleanUser,
-    status: 'Ожидает отправки',
+    status: 'В обработке',
     ts: Date.now()
   };
   state.withdrawals.unshift(req);
-  if (state.withdrawals.length > 20) state.withdrawals.length = 20;
+  if (state.withdrawals.length > 30) state.withdrawals.length = 30;
   addHistory(`Вывод ${gift.name} → @${cleanUser}`, 'TG NFT');
   saveState();
   return req;
+}
+
+export function addBalanceWithdrawal(method, amountStars, target, displayAmount) {
+  const val = Math.max(1, Math.round(Number(amountStars) || 0));
+  if (state.stars < val) {
+    showToast('Недостаточно Stars для вывода!', 'error');
+    haptic('error');
+    playSound('lose');
+    return null;
+  }
+  state.stars -= val;
+  const cleanTarget = String(target || state.user.username || 'user').trim();
+  const req = {
+    id: `wd_${Date.now().toString().slice(-6)}`,
+    type: method,
+    giftId: null,
+    giftName: displayAmount || `${val} ★`,
+    stars: val,
+    username: cleanTarget.replace(/^@+/, ''),
+    status: 'В обработке',
+    ts: Date.now()
+  };
+  state.withdrawals.unshift(req);
+  if (state.withdrawals.length > 30) state.withdrawals.length = 30;
+  addHistory(`Вывод ${req.giftName} → ${cleanTarget}`, `-${val} ★`);
+  saveState();
+  return req;
+}
+
+export function addSportsBet(coupon) {
+  state.sportsBets.unshift(coupon);
+  if (state.sportsBets.length > 40) state.sportsBets.length = 40;
+  saveState();
+}
+
+export function settleSportsBet(couponId, won) {
+  const c = state.sportsBets.find((b) => b.id === couponId);
+  if (!c || c.status !== 'active') return null;
+  c.status = won ? 'won' : 'lost';
+  c.settledAt = Date.now();
+  const payout = won ? c.potentialWin : 0;
+  recordBetResult('Ставки на спорт', c.stake, payout, won ? c.totalOdds : 0);
+  saveState();
+  return c;
 }
 
 export function generateFairHash(gameId = 'game') {

@@ -1,6 +1,7 @@
 import { getState, subscribe, toggleTonConnect, toggleSound, haptic } from './state.js';
 import { setSoundEnabled } from './sound.js';
 import { mountGame, cleanupActiveGame } from './games.js';
+import { renderSports, cleanupSports } from './sports.js';
 import {
   renderHub,
   renderCases,
@@ -8,7 +9,7 @@ import {
   renderEarn,
   renderLeaders,
   renderProfile,
-  openDepositModal,
+  openCashierModal,
   initLiveChat
 } from './views.js';
 
@@ -76,9 +77,14 @@ function updateNavActive() {
 }
 
 function navigate(tab, gameId = null, opts = {}) {
+  if (gameId === 'sports') {
+    tab = 'sports';
+    gameId = null;
+  }
   currentTab = tab;
   currentGame = gameId;
   cleanupActiveGame();
+  cleanupSports();
   updateNavActive();
 
   const viewRoot = document.getElementById('app-view');
@@ -91,6 +97,9 @@ function navigate(tab, gameId = null, opts = {}) {
   }
 
   switch (tab) {
+    case 'sports':
+      renderSports(viewRoot);
+      break;
     case 'cases':
       renderCases(viewRoot, (gid) => navigate('hub', gid));
       break;
@@ -153,7 +162,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('top-deposit-btn')?.addEventListener('click', () => {
     haptic('light');
-    openDepositModal();
+    openCashierModal('deposit');
+  });
+
+  document.getElementById('top-withdraw-btn')?.addEventListener('click', () => {
+    haptic('light');
+    openCashierModal('withdraw');
   });
 
   document.getElementById('ton-connect-btn')?.addEventListener('click', () => {
