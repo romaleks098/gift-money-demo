@@ -41,7 +41,7 @@ function escapeHtml(str) {
 const CHAT_BOT_MESSAGES = [
   { name: 'CryptoWhale', badge: 'VIP', text: 'Выбил Swiss Watch из MILLIONAIRE!' },
   { name: 'PepeKing', badge: 'LVL 15', text: 'В Ракетке сейчас x4.80 словил на автовыводе' },
-  { name: 'Adesanya_99', badge: '', text: 'В Шторме 500x бомба залетела!!' },
+  { name: 'Adesanya_99', badge: '', text: 'В Леденцовом Буме 500x бомба залетела!!' },
   { name: 'DarkStar', badge: 'TOP 3', text: 'Апгрейд Lol Pop → Snoop Cigar с 14% зашёл' },
   { name: 'TonHunter', badge: 'TON', text: 'Бесплатный кейс обновился, забирайте' },
   { name: 'yciara', badge: '', text: 'Экспресс 4.8x на Лигу Чемпионов и UFC зашёл!' },
@@ -52,7 +52,7 @@ const CHAT_BOT_MESSAGES = [
 let chatMessages = [
   { name: 'CryptoWhale', badge: 'VIP', text: 'Забрал x4.20 в Ракетке!', time: '13:18', isMe: false },
   { name: 'DarkStar', badge: 'TOP 3', text: 'Кто грузит в Live на Реал Мадрид?', time: '13:19', isMe: false },
-  { name: 'PepeKing', badge: 'LVL 15', text: 'В Шторме насыпало 450 ★ за фриспины', time: '13:20', isMe: false }
+  { name: 'PepeKing', badge: 'LVL 15', text: 'В Леденцовом Буме насыпало 450 ★ за фриспины', time: '13:20', isMe: false }
 ];
 
 let chatOnline = 573;

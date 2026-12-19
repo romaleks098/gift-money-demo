@@ -235,6 +235,209 @@ export const STORM_SVGS = {
   </svg>`
 };
 
+export const CANDY_BOOM_SVGS = {
+  banana: `<svg viewBox="0 0 64 64" fill="none">
+    <defs>
+      <linearGradient id="cbBan" x1="14" y1="14" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFF566"/>
+        <stop offset="52%" stop-color="#FFE119"/>
+        <stop offset="100%" stop-color="#E5A200"/>
+      </linearGradient>
+    </defs>
+    <path d="M44 10c2.2-.8 4.4.8 4 3.2l-1.3 5.5c2 12.2-3.4 25.5-15 32-9.2 5-19.5 4.2-24-.8-1.9-2.1-.6-5.2 2-6.2 7.5-2.8 14.8-8.2 19.3-16.2 2.4-4.2 3.8-8.8 4.4-13.2.4-2.5 2.4-4.2 4.8-3.8 2 .3 4-.1 5.8-.5z" fill="url(#cbBan)" stroke="#784200" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M41.5 14c-1 14-8.2 27-21.5 34.2-4 2.1-8 2.6-10.5 2.3" stroke="#FFF9A6" stroke-width="3.2" stroke-linecap="round" opacity="0.9"/>
+    <path d="M43.2 11.2c1.6-.6 3.5.3 3.7 2.2.1 1.4-.7 3.2-1.9 3.6-1.4-.7-2.6-2.2-2.6-3.9 0-.8.2-1.5.8-1.9z" fill="#6E3B0A"/>
+    <circle cx="8.2" cy="46.8" r="2.6" fill="#6E3B0A"/>
+    <path d="M12.5 51.8c9.2 3.2 20.5 1.2 28.5-7 4.2-4.3 6.8-10.2 7.2-17.2" stroke="#B45309" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+  </svg>`,
+
+  drop: `<svg viewBox="0 0 64 64" fill="none">
+    <defs>
+      <linearGradient id="cbDropO" x1="16" y1="8" x2="48" y2="58" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#67F8FF"/>
+        <stop offset="50%" stop-color="#06B6D4"/>
+        <stop offset="100%" stop-color="#0369A1"/>
+      </linearGradient>
+      <linearGradient id="cbDropI" x1="22" y1="18" x2="42" y2="48" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#E0FCFF"/>
+        <stop offset="48%" stop-color="#22D3EE"/>
+        <stop offset="100%" stop-color="#0284C7"/>
+      </linearGradient>
+    </defs>
+    <path d="M32 7C24 19 13 29.5 13 40.5 13 51 21.5 58 32 58s19-7 19-17.5C51 29.5 40 19 32 7z" fill="url(#cbDropO)" stroke="#074B6E" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M32 16.5C26.5 25 20 32.5 20 40c0 6.8 5.4 11.5 12 11.5S44 46.8 44 40c0-7.5-6.5-15-12-23.5z" fill="url(#cbDropI)" stroke="#0E7490" stroke-width="1.6"/>
+    <path d="M23.5 31c-2.8 4.2-4 8.5-2.8 13" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.88"/>
+    <circle cx="29" cy="24" r="2.2" fill="#FFFFFF" opacity="0.9"/>
+  </svg>`,
+
+  diamond: `<svg viewBox="0 0 64 64" fill="none">
+    <defs>
+      <linearGradient id="cbDiaO" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFD056"/>
+        <stop offset="45%" stop-color="#FF7A00"/>
+        <stop offset="100%" stop-color="#C2410C"/>
+      </linearGradient>
+      <linearGradient id="cbDiaI" x1="20" y1="18" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFE484"/>
+        <stop offset="55%" stop-color="#F97316"/>
+        <stop offset="100%" stop-color="#EA580C"/>
+      </linearGradient>
+    </defs>
+    <rect x="13" y="13" width="38" height="38" rx="9" transform="rotate(45 32 32)" fill="url(#cbDiaO)" stroke="#7C2D12" stroke-width="2.8"/>
+    <rect x="21" y="21" width="22" height="22" rx="4.5" transform="rotate(45 32 32)" fill="url(#cbDiaI)" stroke="#FDBA74" stroke-width="1.8"/>
+    <path d="M21 26L31 16" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.85"/>
+    <circle cx="38" cy="18" r="2" fill="#FFF7ED" opacity="0.9"/>
+  </svg>`,
+
+  grape: `<svg viewBox="0 0 64 64" fill="none">
+    <defs>
+      <radialGradient id="cbGrp" cx="35%" cy="30%" r="68%">
+        <stop offset="0%" stop-color="#A855F7"/>
+        <stop offset="55%" stop-color="#5B21B6"/>
+        <stop offset="100%" stop-color="#2E1065"/>
+      </radialGradient>
+    </defs>
+    <path d="M35 16c1.5-5 5-8 9-8" stroke="#4D2605" stroke-width="3" stroke-linecap="round"/>
+    <path d="M34 15c-6-5-13-4-15 1 5 3.5 11 3 15-1z" fill="#22C55E" stroke="#14532D" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M36 16c4-6 11-5 13 0-4.5 3.2-10 2.8-13 0z" fill="#4ADE80" stroke="#14532D" stroke-width="1.8" stroke-linejoin="round"/>
+    <g stroke="#1E1B4B" stroke-width="2.2">
+      <circle cx="24" cy="24" r="7.5" fill="url(#cbGrp)"/>
+      <circle cx="35" cy="22" r="7.5" fill="url(#cbGrp)"/>
+      <circle cx="44" cy="26" r="7.5" fill="url(#cbGrp)"/>
+      <circle cx="19" cy="34" r="7.5" fill="url(#cbGrp)"/>
+      <circle cx="30" cy="33" r="7.5" fill="url(#cbGrp)"/>
+      <circle cx="41" cy="35" r="7.5" fill="url(#cbGrp)"/>
+      <circle cx="24" cy="44" r="7.5" fill="url(#cbGrp)"/>
+      <circle cx="35" cy="44" r="7.5" fill="url(#cbGrp)"/>
+      <circle cx="29" cy="52" r="7" fill="url(#cbGrp)"/>
+    </g>
+    <g fill="#E9D5FF" opacity="0.88">
+      <circle cx="21.5" cy="21" r="2.2"/><circle cx="32.5" cy="19" r="2.2"/><circle cx="41.5" cy="23" r="2"/>
+      <circle cx="16.5" cy="31" r="2"/><circle cx="27.5" cy="30" r="2.2"/><circle cx="38.5" cy="32" r="2"/>
+      <circle cx="21.5" cy="41" r="2"/><circle cx="32.5" cy="41" r="2"/><circle cx="26.5" cy="49.5" r="1.9"/>
+    </g>
+  </svg>`,
+
+  flower: `<svg viewBox="0 0 64 64" fill="none">
+    <defs>
+      <radialGradient id="cbFlw" cx="42%" cy="32%" r="65%">
+        <stop offset="0%" stop-color="#FF99DC"/>
+        <stop offset="52%" stop-color="#EC4899"/>
+        <stop offset="100%" stop-color="#9D174D"/>
+      </radialGradient>
+    </defs>
+    <g fill="url(#cbFlw)" stroke="#701A43" stroke-width="2.6" stroke-linejoin="round">
+      <circle cx="32" cy="17" r="11"/>
+      <circle cx="46" cy="27" r="11"/>
+      <circle cx="41" cy="44" r="11"/>
+      <circle cx="23" cy="44" r="11"/>
+      <circle cx="18" cy="27" r="11"/>
+    </g>
+    <circle cx="32" cy="32" r="13" fill="url(#cbFlw)"/>
+    <circle cx="32" cy="32" r="7.5" fill="#BE185D" stroke="#FBCFE8" stroke-width="2"/>
+    <path d="M27 14.5c2-1.8 5.2-2.2 8-1" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity="0.88"/>
+    <path d="M14 25c0-3 2-5.5 5-6" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.75"/>
+    <circle cx="29.5" cy="29.5" r="2.2" fill="#FFF0F9" opacity="0.9"/>
+  </svg>`,
+
+  apple: `<svg viewBox="0 0 64 64" fill="none">
+    <defs>
+      <radialGradient id="cbApp" cx="35%" cy="30%" r="68%">
+        <stop offset="0%" stop-color="#FF6B6B"/>
+        <stop offset="48%" stop-color="#EF233C"/>
+        <stop offset="100%" stop-color="#880D1E"/>
+      </radialGradient>
+    </defs>
+    <path d="M32 18c-.5-5 1.2-9 4.5-10.5" stroke="#5C3209" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M34 15c3.5-6.2 12-7.5 14.5-2.2-3.8 5-10.8 5.5-14.5 2.2z" fill="#22C55E" stroke="#14532D" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M32 19c-4.5-4.5-16.5-3.2-19 7.8C10.5 38 16.5 54 25 56c3.2.8 5.2-1.2 7-1.2s3.8 2 7 1.2c8.5-2 14.5-18 12-29.2C48.5 15.8 36.5 14.5 32 19z" fill="url(#cbApp)" stroke="#5E0B15" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M20 26.5c-2.5 3.6-3.2 8.2-2.2 12.6" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity="0.88"/>
+    <circle cx="24" cy="22.5" r="2.2" fill="#FFFFFF" opacity="0.9"/>
+  </svg>`,
+
+  hex: `<svg viewBox="0 0 64 64" fill="none">
+    <defs>
+      <linearGradient id="cbHexO" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFF066"/>
+        <stop offset="48%" stop-color="#FACC15"/>
+        <stop offset="100%" stop-color="#D97706"/>
+      </linearGradient>
+      <linearGradient id="cbHexI" x1="20" y1="16" x2="44" y2="48" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FEF9C3"/>
+        <stop offset="55%" stop-color="#FBBF24"/>
+        <stop offset="100%" stop-color="#B45309"/>
+      </linearGradient>
+    </defs>
+    <polygon points="32,7 54,19.5 54,44.5 32,57 10,44.5 10,19.5" fill="url(#cbHexO)" stroke="#78350F" stroke-width="2.8" stroke-linejoin="round"/>
+    <polygon points="32,16.5 46,24.5 46,39.5 32,47.5 18,39.5 18,24.5" fill="url(#cbHexI)" stroke="#FDE68A" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M18 22L30 15" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.88"/>
+    <circle cx="38" cy="17.5" r="1.9" fill="#FFFBEB"/>
+  </svg>`,
+
+  watermelon: `<svg viewBox="0 0 64 64" fill="none">
+    <defs>
+      <radialGradient id="cbWm" cx="35%" cy="28%" r="68%">
+        <stop offset="0%" stop-color="#86EFAC"/>
+        <stop offset="45%" stop-color="#16A34A"/>
+        <stop offset="100%" stop-color="#14532D"/>
+      </radialGradient>
+    </defs>
+    <g transform="rotate(-24 32 32)">
+      <ellipse cx="32" cy="32" rx="24" ry="18" fill="url(#cbWm)" stroke="#052E16" stroke-width="2.8"/>
+      <path d="M16 19c4 8 4 18 0 26M26 14.5c4.5 11 4.5 24 0 35M36 14.5c4.5 11 4.5 24 0 35M46 18.5c3.5 8 3.5 19 0 27" stroke="#065F46" stroke-width="3.6" stroke-linecap="round" opacity="0.82"/>
+      <path d="M15 24c6-5.5 16-7.5 26-5" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.72"/>
+      <circle cx="48" cy="24" r="2.2" fill="#DCFCE7" opacity="0.85"/>
+    </g>
+  </svg>`,
+
+  plum: `<svg viewBox="0 0 64 64" fill="none">
+    <defs>
+      <radialGradient id="cbPlm" cx="34%" cy="30%" r="68%">
+        <stop offset="0%" stop-color="#F0ABFC"/>
+        <stop offset="45%" stop-color="#A21CAF"/>
+        <stop offset="100%" stop-color="#4A044E"/>
+      </radialGradient>
+    </defs>
+    <path d="M32 16c-.5-4 1-7.5 3.5-8.5" stroke="#4D2605" stroke-width="3" stroke-linecap="round"/>
+    <path d="M34 14c3.5-5 10.5-5.5 13-1-3.5 3.8-9.5 4.2-13 1z" fill="#22C55E" stroke="#14532D" stroke-width="1.8" stroke-linejoin="round"/>
+    <ellipse cx="32" cy="36" rx="20" ry="20.5" fill="url(#cbPlm)" stroke="#3B0764" stroke-width="2.8"/>
+    <path d="M32 17c-4 8-4 22 0 36" stroke="#701A75" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+    <path d="M21 26c-3 4-3.8 9-2.4 13.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.86"/>
+    <circle cx="25" cy="22" r="2.1" fill="#FDF4FF" opacity="0.9"/>
+  </svg>`,
+
+  lollipop: `<svg viewBox="0 0 64 64" fill="none">
+    <defs>
+      <radialGradient id="cbLol" cx="40%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#FFFFFF"/>
+        <stop offset="48%" stop-color="#FF5CB8"/>
+        <stop offset="100%" stop-color="#BE185D"/>
+      </radialGradient>
+    </defs>
+    <rect x="29" y="34" width="6" height="25" rx="3" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+    <circle cx="32" cy="24" r="19" fill="url(#cbLol)" stroke="#701A43" stroke-width="2.8"/>
+    <path d="M32 11a13 13 0 0 1 13 13 9.5 9.5 0 0 1-9.5 9.5A6.5 6.5 0 0 1 29 27a4 4 0 0 1 4-4 2 2 0 0 1 2 2" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M21 15a14 14 0 0 0-3 10" stroke="#FFF0F9" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>
+  </svg>`,
+
+  bomb: `<svg viewBox="0 0 64 64" fill="none">
+    <defs>
+      <linearGradient id="cbBmb" x1="12" y1="16" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FF3B8D"/>
+        <stop offset="30%" stop-color="#FFB800"/>
+        <stop offset="65%" stop-color="#22C55E"/>
+        <stop offset="100%" stop-color="#38BDF8"/>
+      </linearGradient>
+    </defs>
+    <path d="M38 14c3-5 8-7 12-4" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+    <path d="M38 14c3-5 8-7 12-4" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="3 3" stroke-linecap="round"/>
+    <circle cx="51" cy="11" r="4.5" fill="#FDE047" stroke="#EA580C" stroke-width="1.4"/>
+    <rect x="27" y="13" width="10" height="6" rx="2.5" fill="#F97316" stroke="#7C2D12" stroke-width="2"/>
+    <circle cx="32" cy="36" r="20" fill="url(#cbBmb)" stroke="#581C87" stroke-width="2.8"/>
+    <ellipse cx="24" cy="27" rx="6" ry="3.2" transform="rotate(-28 24 27)" fill="#FFFFFF" opacity="0.65"/>
+  </svg>`
+};
+
 export const GAME_SPRITES = {
   rocket: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 80" width="140" height="80" fill="none">
     <defs>

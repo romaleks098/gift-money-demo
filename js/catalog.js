@@ -195,7 +195,7 @@ export const GAMES = [
   },
   {
     id: 'storm',
-    title: 'Шторм',
+    title: 'Леденцовый Бум',
     players: 418,
     pvp: false,
     image: 'assets/candy.jpg'
