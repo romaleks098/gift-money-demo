@@ -1,5 +1,5 @@
 import { GIFTS, GAMES, CASES, LIVE_DROPS_INIT, TASKS, LEADERBOARD, getGiftById } from './catalog.js';
-import { UI_ICONS, giftSvg } from './icons.js';
+import { UI_ICONS, giftSvg, tgStarSvg } from './icons.js';
 import { playSound } from './sound.js';
 import {
   TON_RATE,
@@ -554,11 +554,11 @@ function openCaseInfoModal(caseId) {
               return `
             <div class="tg-nft-card rarity-bar-${g.rarity}" style="background:${g.bg}">
               <span class="tg-nft-chance">${pctLabel}</span>
-              <span class="tg-nft-price">${g.stars.toLocaleString('ru-RU')} ★</span>
+              <span class="tg-nft-price inline-flex-ic" style="gap:2px">${tgStarSvg(10, `ip_${g.id}`)}${g.stars.toLocaleString('ru-RU')}</span>
               ${
                 g.isStars
                   ? `<div class="tg-nft-star-wrap">${giftSvg(g.id, 62)}</div>`
-                  : `<img class="tg-nft-img" src="${g.image}" alt="${g.name}" loading="lazy" />`
+                  : `<img class="${g.isTgStarGift ? 'tg-nft-img tg-star-gift-img' : 'tg-nft-img'}" src="${g.image}" alt="${g.name}" loading="lazy" />`
               }
               <div class="tg-nft-name">${g.name}</div>
             </div>
@@ -602,15 +602,46 @@ function openCaseModal(caseId, onDone) {
   }
 
   const dropGifts = box.drops.map(getGiftById);
-  const probs = getDropProbabilities(dropGifts, box.price);
+  const probs = getDropProbabilities(dropGifts, box.price).sort((a, b) => b.gift.stars - a.gift.stars);
   const modalRoot = document.getElementById('modal-root');
+  const prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+
   let qty = 1;
   let fastMode = false;
   let spinning = false;
   let pendingResults = null;
-  let tickInterval = null;
+  let tickRaf = null;
   let spinEndTimer = null;
   const slotTimers = [];
+
+  const rarityLabels = {
+    common: 'Обычный',
+    rare: 'Редкий',
+    epic: 'Эпический',
+    legendary: 'Легендарный',
+    mythic: 'Мифический'
+  };
+
+  const buildStripHtml = (count, isCompact, laneIdx = 0) =>
+    Array.from({ length: count })
+      .map(() => {
+        const g = dropGifts[Math.floor(Math.random() * dropGifts.length)];
+        const sz = isCompact ? 54 : 84;
+        return `
+          <div class="cf-item rarity-bar-${g.rarity} ${isCompact ? 'compact' : ''}" style="background:${g.bg}">
+            <div class="cf-item-art">${giftSvg(g.id, sz)}</div>
+            <div class="cf-item-name">${escapeHtml(g.name)}</div>
+            <div class="cf-item-price">${tgStarSvg(11, `ci_${laneIdx}_${g.id}_${Math.random().toString(36).slice(2, 5)}`)}<span>${g.stars.toLocaleString('ru-RU')}</span></div>
+          </div>
+        `;
+      })
+      .join('');
+
+  const updateModalBalance = () => {
+    const balEl = modalRoot.querySelector('#case-modal-bal');
+    if (balEl) balEl.textContent = getState().stars.toLocaleString('ru-RU');
+  };
 
   const claimPendingDrops = (silent = false) => {
     if (!pendingResults || pendingResults.length === 0) return;
@@ -630,7 +661,7 @@ function openCaseModal(caseId, onDone) {
     if (!silent) {
       playSound('coin');
       if (nftCount > 0 && starsSum > 0) {
-        showToast(`Начислено +${starsSum} ★ и ${nftCount} NFT в инвентарь!`);
+        showToast(`Начислено +${starsSum} ★ и ${nftCount} подарков в инвентарь!`);
       } else if (starsSum > 0) {
         showToast(`Начислено +${starsSum} ★!`);
       } else if (nftCount > 0) {
@@ -639,15 +670,10 @@ function openCaseModal(caseId, onDone) {
     }
   };
 
-  const updateModalBalance = () => {
-    const balEl = modalRoot.querySelector('#case-modal-bal');
-    if (balEl) balEl.textContent = `${getState().stars.toLocaleString('ru-RU')} ★`;
-  };
-
   const stopTicks = () => {
-    if (tickInterval) {
-      clearInterval(tickInterval);
-      tickInterval = null;
+    if (tickRaf) {
+      cancelAnimationFrame(tickRaf);
+      tickRaf = null;
     }
     if (spinEndTimer) {
       clearTimeout(spinEndTimer);
@@ -663,7 +689,63 @@ function openCaseModal(caseId, onDone) {
       claimPendingDrops(true);
       onDone();
     }
+    document.body.style.overflow = prevOverflow;
     closeModal();
+  };
+
+  const startSyncedTicks = (track, windowEl) => {
+    let lastCardIdx = -1;
+    const step = () => {
+      if (!spinning || !track || !document.body.contains(track)) return;
+      const tr = getComputedStyle(track).transform;
+      let tx = 0;
+      if (tr && tr !== 'none') {
+        const m = tr.match(/matrix\(([^)]+)\)/);
+        if (m) {
+          const vals = m[1].split(',');
+          tx = Math.abs(parseFloat(vals[4]) || 0);
+        }
+      }
+      const firstItem = track.querySelector('.cf-item');
+      const cardStride = firstItem ? firstItem.offsetWidth + 10 : 152;
+      const centerPos = tx + (windowEl?.clientWidth || 360) / 2;
+      const idx = Math.floor(centerPos / Math.max(1, cardStride));
+      if (idx !== lastCardIdx && lastCardIdx !== -1) {
+        playSound('tick');
+      }
+      lastCardIdx = idx;
+      tickRaf = requestAnimationFrame(step);
+    };
+    tickRaf = requestAnimationFrame(step);
+  };
+
+  const animateLane = (track, windowEl, winGift, targetIdx, durationMs, laneIdx = 0) => {
+    if (!track || !windowEl) return;
+    track.style.transition = 'none';
+    track.style.transform = 'translateX(0px)';
+    const isCompact = track.classList.contains('compact');
+    const items = track.querySelectorAll('.cf-item');
+    items.forEach((el, idx) => {
+      const g = idx === targetIdx ? winGift : dropGifts[Math.floor(Math.random() * dropGifts.length)];
+      const sz = isCompact ? 54 : 84;
+      el.className = `cf-item rarity-bar-${g.rarity} ${isCompact ? 'compact' : ''}`;
+      el.style.background = g.bg;
+      el.innerHTML = `
+        <div class="cf-item-art">${giftSvg(g.id, sz)}</div>
+        <div class="cf-item-name">${escapeHtml(g.name)}</div>
+        <div class="cf-item-price">${tgStarSvg(11, `cs_${laneIdx}_${idx}_${g.id}`)}<span>${g.stars.toLocaleString('ru-RU')}</span></div>
+      `;
+    });
+    void track.offsetWidth;
+    const winW = windowEl.clientWidth;
+    const targetEl = items[targetIdx];
+    const jitter = isCompact ? Math.random() * 14 - 7 : Math.random() * 24 - 12;
+    const centerOffset = targetEl.offsetLeft + targetEl.offsetWidth / 2 - winW / 2 + jitter;
+
+    track.style.transition = `transform ${(durationMs / 1000).toFixed(2)}s cubic-bezier(0.05, 0.90, 0.12, 1)`;
+    requestAnimationFrame(() => {
+      track.style.transform = `translateX(-${Math.max(0, centerOffset)}px)`;
+    });
   };
 
   const startSpin = () => {
@@ -700,81 +782,60 @@ function openCaseModal(caseId, onDone) {
 
     spinning = true;
     const results = Array.from({ length: qty }, () => pickWeightedGift(dropGifts, box.price));
-    const spinMs = fastMode ? 850 : 3400;
+    const baseSpinMs = fastMode ? 1500 : 6200;
+    const staggerMs = qty > 1 ? (fastMode ? 180 : 320) : 0;
+    const totalSpinMs = baseSpinMs + staggerMs * (qty - 1);
 
     const actionsEl = modalRoot.querySelector('#case-actions');
     if (actionsEl) {
-      actionsEl.innerHTML = `<button type="button" class="btn-secondary" disabled>Открываем...</button>`;
+      actionsEl.innerHTML = `<button type="button" class="btn-secondary cf-opening-btn" disabled>Открываем ${qty > 1 ? `×${qty} ` : ''}…</button>`;
     }
     modalRoot.querySelectorAll('.case-qty-btn, #case-fast-btn').forEach((el) => {
       el.disabled = true;
     });
+    modalRoot.querySelector('#case-full-overlay')?.scrollTo({ top: 0, behavior: 'smooth' });
 
     if (qty === 1) {
-      const winGift = results[0];
-      const targetIdx = 28;
-      const track = modalRoot.querySelector('#roulette-track');
-      if (track) {
-        track.style.transition = 'none';
-        track.style.transform = 'translateX(0px)';
-        const items = track.querySelectorAll('.roulette-item');
-        items.forEach((el, idx) => {
-          const g = idx === targetIdx ? winGift : dropGifts[Math.floor(Math.random() * dropGifts.length)];
-          el.className = `roulette-item rarity-glow-${g.rarity}`;
-          el.innerHTML = `
-            ${giftSvg(g.id, 66)}
-            <span style="font-size:11px;color:var(--gold);font-weight:700">${g.stars}★</span>
-          `;
-        });
-        void track.offsetWidth;
-        const winWindowWidth = modalRoot.querySelector('.roulette-window').clientWidth;
-        const targetEl = items[targetIdx];
-        const centerOffset =
-          targetEl.offsetLeft + targetEl.offsetWidth / 2 - winWindowWidth / 2 + (Math.random() * 16 - 8);
-
-        track.style.transition = `transform ${(spinMs / 1000).toFixed(2)}s cubic-bezier(0.08, 0.86, 0.14, 1)`;
-        requestAnimationFrame(() => {
-          track.style.transform = `translateX(-${Math.max(0, centerOffset)}px)`;
-        });
-      }
-
-      tickInterval = setInterval(() => playSound('tick'), fastMode ? 95 : 145);
+      const track = modalRoot.querySelector('#cf-track-0');
+      const winEl = modalRoot.querySelector('#cf-win-0');
+      animateLane(track, winEl, results[0], 52, baseSpinMs);
+      startSyncedTicks(track, winEl);
     } else {
-      const slots = modalRoot.querySelectorAll('.case-multi-slot');
-      slots.forEach((slot, idx) => {
-        slot.className = 'case-multi-slot spinning';
-        slot.innerHTML = `
-          <img src="${box.image}" alt="${box.name}" style="width:58px;height:58px;border-radius:12px;object-fit:cover" />
-          <span class="muted">Открытие...</span>
-        `;
+      for (let i = 0; i < qty; i++) {
+        const track = modalRoot.querySelector(`#cf-track-${i}`);
+        const winEl = modalRoot.querySelector(`#cf-win-${i}`);
+        const laneDur = baseSpinMs + i * staggerMs;
+        animateLane(track, winEl, results[i], 44, laneDur, i);
+        if (i === 0) startSyncedTicks(track, winEl);
         slotTimers.push(
           setTimeout(() => {
-            if (!document.body.contains(slot)) return;
-            const g = results[idx];
-            slot.classList.remove('spinning');
-            slot.classList.add(`rarity-glow-${g.rarity}`, 'revealed');
-            slot.innerHTML = `
-              ${giftSvg(g.id, 52)}
-              <strong style="font-size:11px">${g.name}</strong>
-              <span class="text-gold" style="font-size:11px;font-weight:800">${g.stars} ★</span>
-            `;
+            if (!document.body.contains(winEl)) return;
+            winEl.classList.add('landed');
             playSound('gem');
-          }, Math.round((spinMs / qty) * (idx + 0.6)))
+          }, laneDur)
         );
-      });
+      }
     }
 
     spinEndTimer = setTimeout(() => {
       stopTicks();
       spinning = false;
       pendingResults = results;
+
       const curActions = modalRoot.querySelector('#case-actions');
       if (!curActions || !document.body.contains(curActions)) {
         claimPendingDrops(true);
+        document.body.style.overflow = prevOverflow;
         return;
       }
+
       modalRoot.querySelectorAll('.case-qty-btn, #case-fast-btn').forEach((el) => {
         el.disabled = false;
+      });
+      modalRoot.querySelectorAll('.cf-roulette-window').forEach((w, idx) => {
+        w.classList.add('landed');
+        const targetIdx = qty === 1 ? 52 : 44;
+        w.querySelectorAll('.cf-item')[targetIdx]?.classList.add('winner');
       });
 
       totalOpenedCounter += qty;
@@ -799,14 +860,27 @@ function openCaseModal(caseId, onDone) {
 
       const summaryHtml =
         qty === 1
-          ? `<div class="case-win-banner">
-              <div style="display:flex;justify-content:center;margin-bottom:6px">${giftSvg(results[0].id, 84)}</div>
-              <strong style="font-size:16px">${results[0].name}</strong>
-              <div class="text-gold" style="font-size:13px;font-weight:800">Ценность: ${results[0].stars.toLocaleString('ru-RU')} ★</div>
+          ? `<div class="cf-win-banner rarity-bar-${results[0].rarity}" style="background:${results[0].bg}">
+              <div class="cf-win-art">${giftSvg(results[0].id, 92)}</div>
+              <div class="cf-win-info">
+                <span class="cf-win-rarity">${rarityLabels[results[0].rarity] || results[0].rarity}</span>
+                <strong class="cf-win-title">${escapeHtml(results[0].name)}</strong>
+                <div class="cf-win-val">${tgStarSvg(16, 'cv')} ${results[0].stars.toLocaleString('ru-RU')}</div>
+              </div>
             </div>`
-          : `<div class="case-win-banner">
-              <strong style="font-size:15px">Выпало ${qty} наград!</strong>
-              <div class="text-gold" style="font-size:13px;font-weight:800">Общая ценность: ${totalVal.toLocaleString('ru-RU')} ★</div>
+          : `<div class="cf-win-banner multi">
+              <strong style="font-size:15px">Выпало ${qty} наград на сумму ${totalVal.toLocaleString('ru-RU')} ${tgStarSvg(15, 'cmw')}</strong>
+              <div class="cf-win-mini-row">
+                ${results
+                  .map(
+                    (g, idx) => `<div class="cf-win-mini rarity-bar-${g.rarity}" style="background:${g.bg}">
+                      ${giftSvg(g.id, 46)}
+                      <span>${escapeHtml(g.name)}</span>
+                      <strong class="inline-flex-ic" style="gap:2px;font-size:11px;color:#FDE047">${tgStarSvg(10, `mw_${idx}`)}${g.stars.toLocaleString('ru-RU')}</strong>
+                    </div>`
+                  )
+                  .join('')}
+              </div>
             </div>`;
 
       curActions.innerHTML = `
@@ -814,13 +888,13 @@ function openCaseModal(caseId, onDone) {
         <div class="case-result-actions-grid ${hasNfts ? 'three' : 'two'}">
           ${
             hasNfts
-              ? `<button type="button" class="btn-secondary" id="case-sell-btn">Продать (${totalVal.toLocaleString('ru-RU')} ★)</button>`
+              ? `<button type="button" class="btn-secondary" id="case-sell-btn">Продать за ${totalVal.toLocaleString('ru-RU')} ${tgStarSvg(13, 'csb')}</button>`
               : ''
           }
-          <button type="button" class="btn-rubup-primary" id="case-keep-btn">${hasNfts ? 'Забрать' : `Забрать +${totalVal} ★`}</button>
+          <button type="button" class="btn-rubup-primary" id="case-keep-btn">${hasNfts ? 'Забрать в инвентарь' : `Забрать +${totalVal.toLocaleString('ru-RU')}`}</button>
           ${
             !isFree
-              ? `<button type="button" class="btn-secondary case-again-btn" id="case-again-btn">Ещё x${qty}</button>`
+              ? `<button type="button" class="btn-secondary case-again-btn" id="case-again-btn">Ещё ×${qty}</button>`
               : ''
           }
         </div>
@@ -847,10 +921,11 @@ function openCaseModal(caseId, onDone) {
       const againBtn = modalRoot.querySelector('#case-again-btn');
       if (againBtn) {
         againBtn.onclick = () => {
+          modalRoot.querySelectorAll('.cf-roulette-window').forEach((w) => w.classList.remove('landed'));
           startSpin();
         };
       }
-    }, spinMs + 120);
+    }, totalSpinMs + 180);
   };
 
   const renderModal = () => {
@@ -859,24 +934,58 @@ function openCaseModal(caseId, onDone) {
     const isFree = box.price === 0;
     const canAfford = isFree || curS.stars >= totalCost;
 
-    modalRoot.innerHTML = `
-      <div class="modal-backdrop" id="case-backdrop">
-        <div class="modal-sheet">
-          <div class="row-between" style="margin-bottom:10px">
-            <strong class="inline-flex-ic" style="font-size:17px">${UI_ICONS.gift} Кейс «${box.name}»</strong>
-            <div class="inline-flex-ic">
-              <span class="text-gold" id="case-modal-bal" style="font-size:12.5px;font-weight:800">${curS.stars.toLocaleString('ru-RU')} ★</span>
-              <button type="button" class="back-pill-btn" id="case-close">✕</button>
-            </div>
-          </div>
+    const lanesHtml =
+      qty === 1
+        ? `<div class="cf-roulette-window" id="cf-win-0">
+            <div class="cf-needle top"></div>
+            <div class="cf-needle-line"></div>
+            <div class="cf-needle bottom"></div>
+            <div class="cf-fade left"></div>
+            <div class="cf-fade right"></div>
+            <div class="cf-track" id="cf-track-0">${buildStripHtml(64, false, 0)}</div>
+          </div>`
+        : `<div class="cf-multi-lanes">
+            ${Array.from({ length: qty })
+              .map(
+                (_, i) => `
+              <div class="cf-roulette-window compact" id="cf-win-${i}">
+                <div class="cf-needle top"></div>
+                <div class="cf-needle-line"></div>
+                <div class="cf-needle bottom"></div>
+                <div class="cf-fade left"></div>
+                <div class="cf-fade right"></div>
+                <div class="cf-track compact" id="cf-track-${i}">${buildStripHtml(54, true, i)}</div>
+              </div>
+            `
+              )
+              .join('')}
+          </div>`;
 
+    modalRoot.innerHTML = `
+      <div class="case-full-overlay" id="case-full-overlay" role="dialog" aria-modal="true" style="--case-accent:${box.color || '#6366F1'}">
+        <header class="cf-topbar">
+          <button type="button" class="back-pill-btn" id="case-close">← К кейсам</button>
+          <div class="cf-title-wrap">
+            <strong class="cf-title">${escapeHtml(box.name)}</strong>
+          </div>
+          <div class="cf-bal-pill">
+            ${tgStarSvg(15, 'cfbal')}
+            <span id="case-modal-bal">${curS.stars.toLocaleString('ru-RU')}</span>
+          </div>
+        </header>
+
+        <section class="cf-stage">
+          ${lanesHtml}
+        </section>
+
+        <div class="cf-controls-wrap">
           ${
             !isFree
-              ? `<div class="case-controls-bar">
+              ? `<div class="case-controls-bar cf-toolbar">
                   <div class="case-qty-pills">
                     ${[1, 2, 3, 5]
                       .map(
-                        (n) => `<button type="button" class="case-qty-btn ${qty === n ? 'active' : ''}" data-q="${n}">x${n}</button>`
+                        (n) => `<button type="button" class="case-qty-btn ${qty === n ? 'active' : ''}" data-q="${n}">×${n}</button>`
                       )
                       .join('')}
                   </div>
@@ -887,55 +996,11 @@ function openCaseModal(caseId, onDone) {
               : ''
           }
 
-          <div id="case-stage-area">
-            ${
-              qty === 1
-                ? `<div class="roulette-window">
-                    <div class="roulette-marker"></div>
-                    <div class="roulette-track" id="roulette-track">
-                      ${Array.from({ length: 36 })
-                        .map(() => {
-                          const g = dropGifts[Math.floor(Math.random() * dropGifts.length)];
-                          return `
-                            <div class="roulette-item rarity-glow-${g.rarity}">
-                              ${giftSvg(g.id, 64)}
-                              <span style="font-size:11px;color:var(--gold);font-weight:700">${g.stars}★</span>
-                            </div>
-                          `;
-                        })
-                        .join('')}
-                    </div>
-                  </div>`
-                : `<div class="case-multi-grid" id="case-multi-grid">
-                    ${Array.from({ length: qty })
-                      .map(
-                        (_, i) => `
-                      <div class="case-multi-slot" data-slot="${i}">
-                        <img src="${box.image}" alt="${box.name}" style="width:58px;height:58px;border-radius:12px;object-fit:cover" />
-                        <span class="muted">Слот #${i + 1}</span>
-                      </div>
-                    `
-                      )
-                      .join('')}
-                  </div>`
-            }
-          </div>
-
-          <div class="muted" style="margin-bottom:6px;font-size:11.5px">Возможный дроп и шансы:</div>
-          <div class="ufc-history-strip" style="margin-bottom:12px">
-            ${probs
-              .map(({ gift: g, pct }) => {
-                const pStr = pct >= 10 ? `${pct.toFixed(0)}%` : `${pct.toFixed(1)}%`;
-                return `<span class="history-chip inline-flex-ic">${giftSvg(g.id, 18)} ${g.name} <span class="text-gold">${g.stars}★</span> <span class="muted">(${pStr})</span></span>`;
-              })
-              .join('')}
-          </div>
-
-          <div id="case-actions">
+          <div id="case-actions" class="cf-actions-box">
             ${
               canAfford
-                ? `<button type="button" class="btn-rubup-primary" id="case-spin-btn">
-                    ${isFree ? 'Открыть бесплатно' : `Открыть x${qty} за ${totalCost.toLocaleString('ru-RU')} ★`}
+                ? `<button type="button" class="btn-rubup-primary cf-open-btn" id="case-spin-btn">
+                    ${isFree ? 'Открыть бесплатно' : `Открыть ×${qty} за ${totalCost.toLocaleString('ru-RU')} ${tgStarSvg(15, 'copen')}`}
                   </button>`
                 : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
                     <button type="button" class="btn-secondary" disabled>Не хватает ${(totalCost - curS.stars).toLocaleString('ru-RU')} ★</button>
@@ -944,13 +1009,37 @@ function openCaseModal(caseId, onDone) {
             }
           </div>
         </div>
+
+        <section class="cf-drops-section">
+          <div class="row-between" style="margin-bottom:10px">
+            <strong style="font-size:15px">Содержимое кейса</strong>
+            <span class="muted" style="font-size:12px">${probs.length} предметов • Telegram Gifts & NFT</span>
+          </div>
+          <div class="tg-nft-grid cf-drops-grid">
+            ${probs
+              .map(({ gift: g, pct }) => {
+                const pctLabel = pct >= 10 ? `${pct.toFixed(1)}%` : `${pct.toFixed(2)}%`;
+                const imgCls = g.isTgStarGift ? 'tg-nft-img tg-star-gift-img' : 'tg-nft-img';
+                return `
+              <div class="tg-nft-card rarity-bar-${g.rarity}" style="background:${g.bg}">
+                <span class="tg-nft-chance">${pctLabel}</span>
+                <span class="tg-nft-price inline-flex-ic" style="gap:2px">${tgStarSvg(10, `dp_${g.id}`)}${g.stars.toLocaleString('ru-RU')}</span>
+                ${
+                  g.isStars
+                    ? `<div class="tg-nft-star-wrap">${giftSvg(g.id, 62)}</div>`
+                    : `<img class="${imgCls}" src="${g.image}" alt="${escapeHtml(g.name)}" loading="lazy" />`
+                }
+                <div class="tg-nft-name">${escapeHtml(g.name)}</div>
+              </div>
+            `;
+              })
+              .join('')}
+          </div>
+        </section>
       </div>
     `;
 
     modalRoot.querySelector('#case-close').onclick = cleanupAndClose;
-    modalRoot.querySelector('#case-backdrop').onclick = (e) => {
-      if (e.target.id === 'case-backdrop' && !spinning) cleanupAndClose();
-    };
 
     modalRoot.querySelectorAll('.case-qty-btn').forEach((btn) => {
       btn.onclick = () => {

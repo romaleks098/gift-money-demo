@@ -1,4 +1,17 @@
 export const GIFTS = [
+  // Официальные подарки за Звёзды Telegram (1:1 оригиналы)
+  { id: 'tg_heart', name: 'Сердце', stars: 15, rarity: 'common', nft: false, isTgStarGift: true, bg: 'linear-gradient(135deg, #421830 0%, #1c0b15 100%)', image: 'assets/tg_gifts/heart.png' },
+  { id: 'tg_bear', name: 'Мишка', stars: 15, rarity: 'common', nft: false, isTgStarGift: true, bg: 'linear-gradient(135deg, #3b2a19 0%, #1a120a 100%)', image: 'assets/tg_gifts/bear.png' },
+  { id: 'tg_gift_box', name: 'Подарок', stars: 25, rarity: 'common', nft: false, isTgStarGift: true, bg: 'linear-gradient(135deg, #3e2711 0%, #1b1108 100%)', image: 'assets/tg_gifts/gift_box.png' },
+  { id: 'tg_rose', name: 'Роза', stars: 25, rarity: 'common', nft: false, isTgStarGift: true, bg: 'linear-gradient(135deg, #3d1720 0%, #1a090e 100%)', image: 'assets/tg_gifts/rose.png' },
+  { id: 'tg_cake', name: 'Торт', stars: 50, rarity: 'common', nft: false, isTgStarGift: true, bg: 'linear-gradient(135deg, #2d2638 0%, #14111a 100%)', image: 'assets/tg_gifts/cake.png' },
+  { id: 'tg_bouquet', name: 'Букет', stars: 50, rarity: 'common', nft: false, isTgStarGift: true, bg: 'linear-gradient(135deg, #1b3626 0%, #0b1811 100%)', image: 'assets/tg_gifts/bouquet.png' },
+  { id: 'tg_rocket', name: 'Ракета', stars: 50, rarity: 'common', nft: false, isTgStarGift: true, bg: 'linear-gradient(135deg, #182e4d 0%, #0b1424 100%)', image: 'assets/tg_gifts/rocket.png' },
+  { id: 'tg_champagne', name: 'Шампанское', stars: 50, rarity: 'common', nft: false, isTgStarGift: true, bg: 'linear-gradient(135deg, #24381a 0%, #10190c 100%)', image: 'assets/tg_gifts/champagne.png' },
+  { id: 'tg_trophy', name: 'Кубок', stars: 100, rarity: 'rare', nft: false, isTgStarGift: true, bg: 'linear-gradient(135deg, #4a3512 0%, #1f1607 100%)', image: 'assets/tg_gifts/trophy.png' },
+  { id: 'tg_ring', name: 'Кольцо', stars: 100, rarity: 'rare', nft: false, isTgStarGift: true, bg: 'linear-gradient(135deg, #1d354d 0%, #0c1722 100%)', image: 'assets/tg_gifts/ring.png' },
+  { id: 'tg_diamond', name: 'Бриллиант', stars: 100, rarity: 'rare', nft: false, isTgStarGift: true, bg: 'linear-gradient(135deg, #123c63 0%, #081a2c 100%)', image: 'assets/tg_gifts/diamond.png' },
+  // Паки Telegram Stars
   { id: 'stars_15', name: '15 ★', stars: 15, rarity: 'common', nft: false, isStars: true, bg: 'linear-gradient(135deg, #272210 0%, #141108 100%)', image: '' },
   { id: 'stars_35', name: '35 ★', stars: 35, rarity: 'common', nft: false, isStars: true, bg: 'linear-gradient(135deg, #2e2611 0%, #161208 100%)', image: '' },
   { id: 'stars_75', name: '75 ★', stars: 75, rarity: 'common', nft: false, isStars: true, bg: 'linear-gradient(135deg, #3b2d12 0%, #1a1408 100%)', image: '' },
@@ -6,8 +19,9 @@ export const GIFTS = [
   { id: 'stars_350', name: '350 ★', stars: 350, rarity: 'rare', nft: false, isStars: true, bg: 'linear-gradient(135deg, #24406b 0%, #0f1b2e 100%)', image: '' },
   { id: 'stars_650', name: '650 ★', stars: 650, rarity: 'epic', nft: false, isStars: true, bg: 'linear-gradient(135deg, #43226b 0%, #1a0d2b 100%)', image: '' },
   { id: 'stars_1100', name: '1 100 ★', stars: 1100, rarity: 'epic', nft: false, isStars: true, bg: 'linear-gradient(135deg, #5c2875 0%, #240e30 100%)', image: '' },
-  { id: 'bday_candle', name: 'B-Day Candle', stars: 25, rarity: 'common', nft: false, bg: 'linear-gradient(135deg, #272e3f 0%, #141824 100%)', image: 'https://nft.fragment.com/gift/bdaycandle-1.medium.jpg' },
-  { id: 'lol_pop', name: 'Lol Pop', stars: 50, rarity: 'common', nft: false, bg: 'linear-gradient(135deg, #3b1d36 0%, #1a0f1c 100%)', image: 'https://nft.fragment.com/gift/lolpop-1.medium.jpg' },
+  // Официальные коллекционные NFT подарки Telegram (Fragment)
+  { id: 'bday_candle', name: 'B-Day Candle', stars: 25, rarity: 'common', nft: true, bg: 'linear-gradient(135deg, #272e3f 0%, #141824 100%)', image: 'https://nft.fragment.com/gift/bdaycandle-1.medium.jpg' },
+  { id: 'lol_pop', name: 'Lol Pop', stars: 50, rarity: 'common', nft: true, bg: 'linear-gradient(135deg, #3b1d36 0%, #1a0f1c 100%)', image: 'https://nft.fragment.com/gift/lolpop-1.medium.jpg' },
   { id: 'happy_brownie', name: 'Happy Brownie', stars: 482, rarity: 'rare', nft: true, bg: 'linear-gradient(135deg, #855e18 0%, #3b2608 100%)', image: 'https://nft.fragment.com/gift/happybrownie-1.medium.jpg' },
   { id: 'money_pot', name: 'Money Pot', stars: 478, rarity: 'rare', nft: true, bg: 'linear-gradient(135deg, #7c3824 0%, #36160e 100%)', image: 'https://nft.fragment.com/gift/moneypot-1.medium.jpg' },
   { id: 'perfume_bottle', name: 'Perfume Bottle', stars: 620, rarity: 'rare', nft: true, bg: 'linear-gradient(135deg, #4b2559 0%, #1d0e26 100%)', image: 'https://nft.fragment.com/gift/perfumebottle-1.medium.jpg' },
@@ -41,7 +55,7 @@ export const CASES = [
     color: '#FFB800',
     image: 'assets/case_free.jpg',
     cooldownMs: 3600000,
-    drops: ['stars_15', 'bday_candle', 'stars_35', 'lol_pop', 'money_pot', 'happy_brownie']
+    drops: ['tg_heart', 'tg_bear', 'tg_gift_box', 'tg_rose', 'tg_cake', 'tg_trophy', 'happy_brownie']
   },
   {
     id: 'free_daily',
@@ -52,7 +66,7 @@ export const CASES = [
     color: '#22C55E',
     image: 'assets/case_free_daily.jpg',
     cooldownMs: 3600000,
-    drops: ['stars_15', 'bday_candle', 'lol_pop', 'stars_75', 'happy_brownie', 'sleigh_bell']
+    drops: ['tg_bear', 'tg_rose', 'bday_candle', 'tg_bouquet', 'tg_rocket', 'tg_diamond', 'sleigh_bell']
   },
   {
     id: 'free_night',
@@ -63,7 +77,7 @@ export const CASES = [
     color: '#8B5CF6',
     image: 'assets/case_free_night.jpg',
     cooldownMs: 3600000,
-    drops: ['stars_15', 'lol_pop', 'stars_75', 'perfume_bottle', 'magic_potion', 'voodoo_doll']
+    drops: ['tg_heart', 'tg_gift_box', 'lol_pop', 'tg_champagne', 'tg_ring', 'perfume_bottle', 'voodoo_doll']
   },
   // Платные (6)
   {
@@ -74,7 +88,7 @@ export const CASES = [
     tags: ['newyear'],
     color: '#22C55E',
     image: 'assets/case_lucky.jpg',
-    drops: ['stars_15', 'bday_candle', 'stars_35', 'lol_pop', 'money_pot', 'happy_brownie', 'sleigh_bell']
+    drops: ['tg_heart', 'tg_bear', 'tg_gift_box', 'tg_rose', 'tg_cake', 'tg_trophy', 'tg_diamond', 'happy_brownie', 'sleigh_bell']
   },
   {
     id: 'neon',
@@ -84,7 +98,7 @@ export const CASES = [
     tags: ['tg'],
     color: '#6366F1',
     image: 'assets/case_neon.jpg',
-    drops: ['stars_35', 'lol_pop', 'stars_75', 'happy_brownie', 'magic_potion', 'sleigh_bell', 'voodoo_doll']
+    drops: ['tg_rose', 'tg_cake', 'tg_rocket', 'tg_champagne', 'tg_ring', 'tg_diamond', 'happy_brownie', 'magic_potion', 'voodoo_doll']
   },
   {
     id: 'cyber_pepe',
@@ -94,7 +108,7 @@ export const CASES = [
     tags: ['tg'],
     color: '#3B82F6',
     image: 'assets/case_cyber_pepe.jpg',
-    drops: ['stars_75', 'stars_180', 'money_pot', 'pretty_posy', 'voodoo_doll', 'swiss_watch', 'plush_pepe']
+    drops: ['tg_bouquet', 'tg_rocket', 'tg_trophy', 'tg_diamond', 'money_pot', 'pretty_posy', 'voodoo_doll', 'swiss_watch', 'plush_pepe']
   },
   {
     id: 'dark_black',
@@ -104,7 +118,7 @@ export const CASES = [
     tags: ['newyear'],
     color: '#A855F7',
     image: 'assets/case_dark_black.jpg',
-    drops: ['stars_180', 'stars_350', 'perfume_bottle', 'scared_cat', 'loot_bag', 'low_rider', 'astral_shard']
+    drops: ['tg_champagne', 'tg_trophy', 'tg_ring', 'tg_diamond', 'perfume_bottle', 'scared_cat', 'loot_bag', 'low_rider', 'astral_shard']
   },
   {
     id: 'ton_whale',
@@ -114,7 +128,7 @@ export const CASES = [
     tags: ['tg'],
     color: '#0098EA',
     image: 'assets/case_ton_whale.jpg',
-    drops: ['stars_180', 'stars_350', 'magic_potion', 'signet_ring', 'low_rider', 'ion_gem', 'durovs_cap']
+    drops: ['tg_trophy', 'tg_ring', 'tg_diamond', 'magic_potion', 'signet_ring', 'low_rider', 'ion_gem', 'durovs_cap']
   },
   {
     id: 'millionaire',
@@ -124,7 +138,7 @@ export const CASES = [
     tags: ['collections'],
     color: '#FFB800',
     image: 'assets/case_millionaire.jpg',
-    drops: ['stars_350', 'stars_650', 'magic_potion', 'swiss_watch', 'ion_gem', 'precious_peach', 'durovs_cap', 'plush_pepe']
+    drops: ['tg_diamond', 'stars_350', 'stars_650', 'magic_potion', 'swiss_watch', 'ion_gem', 'precious_peach', 'durovs_cap', 'plush_pepe']
   },
   // Коллекции (3)
   {
@@ -135,7 +149,7 @@ export const CASES = [
     tags: ['collections'],
     color: '#FF4757',
     image: 'assets/case_ufc_champ.jpg',
-    drops: ['stars_180', 'stars_350', 'perfume_bottle', 'snoop_cigar', 'mini_oscar', 'loot_bag', 'durovs_cap']
+    drops: ['tg_trophy', 'tg_champagne', 'tg_ring', 'perfume_bottle', 'snoop_cigar', 'mini_oscar', 'loot_bag', 'durovs_cap']
   },
   {
     id: 'tg_og',
@@ -145,7 +159,7 @@ export const CASES = [
     tags: ['collections', 'tg'],
     color: '#3B82F6',
     image: 'assets/case_tg_og.jpg',
-    drops: ['stars_350', 'stars_650', 'happy_brownie', 'signet_ring', 'scared_cat', 'astral_shard', 'plush_pepe']
+    drops: ['tg_rocket', 'tg_trophy', 'tg_diamond', 'happy_brownie', 'signet_ring', 'scared_cat', 'astral_shard', 'plush_pepe']
   },
   {
     id: 'mythic_nft',
