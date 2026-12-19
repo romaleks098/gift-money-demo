@@ -3,6 +3,7 @@ import { playSound, setSoundEnabled } from './sound.js';
 
 const STORAGE_KEY = 'gift_money_state_v1';
 export const TON_RATE = 180;
+export const FREE_CASE_REQUIRED_REFS = 5;
 
 const defaultState = () => {
   const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
@@ -47,6 +48,10 @@ const defaultState = () => {
     lastDailyAt: 0,
     lastFreeCaseAt: 0,
     freeCaseCooldowns: {},
+    referrals: {
+      qualifiedCount: 0,
+      invited: []
+    },
     sportsBets: [],
     tonConnected: false,
     tonAddress: '',
@@ -84,6 +89,10 @@ function loadState() {
       betHistory: Array.isArray(parsed.betHistory) ? parsed.betHistory : [],
       withdrawals: Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [],
       freeCaseCooldowns: parsed.freeCaseCooldowns && typeof parsed.freeCaseCooldowns === 'object' ? parsed.freeCaseCooldowns : {},
+      referrals: {
+        qualifiedCount: Math.max(0, Math.min(FREE_CASE_REQUIRED_REFS, Number(parsed.referrals?.qualifiedCount) || 0)),
+        invited: Array.isArray(parsed.referrals?.invited) ? parsed.referrals.invited : []
+      },
       sportsBets: Array.isArray(parsed.sportsBets) ? parsed.sportsBets : [],
       inventory: Array.isArray(parsed.inventory) ? parsed.inventory : base.inventory,
       history: Array.isArray(parsed.history) ? parsed.history : base.history,
@@ -249,14 +258,44 @@ export function recordBetResult(gameName, stakeStars, payoutStars, mult = 0) {
   }
 }
 
-export function addGift(giftId, reason = 'Получен подарок') {
+export function getQualifiedRefCount() {
+  return Math.max(0, Math.min(FREE_CASE_REQUIRED_REFS, Number(state.referrals?.qualifiedCount) || 0));
+}
+
+export function isFreeGiftLocked(item) {
+  return Boolean(item && item.fromFreeCase && getQualifiedRefCount() < FREE_CASE_REQUIRED_REFS);
+}
+
+export function getReferralLink() {
+  return `https://t.me/GiftMoneyDemoBot?start=ref_${state.user.id}`;
+}
+
+export function addDemoQualifiedReferral() {
+  if (!state.referrals) state.referrals = { qualifiedCount: 0, invited: [] };
+  if (state.referrals.qualifiedCount >= FREE_CASE_REQUIRED_REFS) return false;
+  state.referrals.qualifiedCount += 1;
+  const idx = state.referrals.qualifiedCount;
+  state.referrals.invited.push({
+    name: `Демо-друг #${idx}`,
+    openedCase: true,
+    refsDone: FREE_CASE_REQUIRED_REFS,
+    ts: Date.now()
+  });
+  addHistory(`Реферал выполнен (${idx}/${FREE_CASE_REQUIRED_REFS}): Демо-друг #${idx}`, '✓');
+  saveState();
+  return true;
+}
+
+export function addGift(giftId, reason = 'Получен подарок', meta = {}) {
   const gift = getGiftById(giftId);
   state.inventory.unshift({
     uid: `g_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     giftId: gift.id,
-    acquiredAt: Date.now()
+    acquiredAt: Date.now(),
+    fromFreeCase: Boolean(meta.fromFreeCase),
+    sourceCase: meta.sourceCase || ''
   });
-  addHistory(`${reason}: ${gift.name}`, `+${gift.stars} ★`);
+  addHistory(`${reason}: ${gift.name}`, meta.fromFreeCase ? 'Бесплатный' : `+${gift.stars} ★`);
   saveState();
 }
 

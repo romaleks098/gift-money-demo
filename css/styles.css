@@ -1983,6 +1983,181 @@ button {
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
 }
 
+/* Referral Unlock Gate (Free Case Gifts) */
+.ref-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #FDE047;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ref-lock-badge.mini {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: 9px;
+  padding: 1px 5px;
+}
+
+.gift-card.is-ref-locked {
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+.inv-withdraw.locked-wd {
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #FDE047;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.ref-gate-box {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(99, 102, 241, 0.14));
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.ref-gate-box.compact {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+}
+
+.ref-gate-txt {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #E2E8F0;
+}
+
+.ref-prog-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.22);
+  border: 1px solid rgba(253, 224, 71, 0.5);
+  color: #FEF08A;
+  font-family: 'Outfit', sans-serif;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.ref-prog-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(11, 14, 27, 0.8);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 10px;
+}
+
+.ref-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F59E0B, #FDE047, #22C55E);
+  transition: width 0.35s ease;
+}
+
+.ref-slots-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.ref-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background: rgba(11, 14, 27, 0.65);
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+}
+
+.ref-slot.done {
+  background: rgba(34, 197, 94, 0.18);
+  border: 1px solid rgba(74, 222, 128, 0.6);
+}
+
+.ref-slot-ico {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 900;
+  color: #CBD5E1;
+}
+
+.ref-slot.done .ref-slot-ico {
+  background: #22C55E;
+  color: #050507;
+}
+
+.ref-slot-lbl {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #94A3B8;
+}
+
+.ref-slot.done .ref-slot-lbl {
+  color: #86EFAC;
+}
+
+.ref-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #0B0E1A;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.ref-link-txt {
+  font-size: 11.5px;
+  color: #CBD5E1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.ref-demo-btn {
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #FDE047;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px dashed rgba(251, 191, 36, 0.55);
+  cursor: pointer;
+}
+
+.ref-demo-btn:disabled {
+  opacity: 0.65;
+  color: #86EFAC;
+  border-color: rgba(74, 222, 128, 0.5);
+  background: rgba(34, 197, 94, 0.14);
+  cursor: default;
+}
+
+.case-result-actions-grid.one {
+  grid-template-columns: 1fr;
+}
+
 .gift-real-img.tg-star-gift-img,
 .tg-nft-img.tg-star-gift-img {
   object-fit: contain;
@@ -4281,6 +4456,7 @@ button {
 }
 
 .upg-item-card {
+  position: relative;
   padding: 10px 6px;
   border-radius: 12px;
   background: #0E1224;

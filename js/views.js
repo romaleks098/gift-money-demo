@@ -3,6 +3,7 @@ import { UI_ICONS, giftSvg, tgStarSvg } from './icons.js';
 import { playSound } from './sound.js';
 import {
   TON_RATE,
+  FREE_CASE_REQUIRED_REFS,
   getState,
   addStars,
   spendStars,
@@ -10,6 +11,10 @@ import {
   removeGift,
   addWithdrawal,
   addBalanceWithdrawal,
+  getQualifiedRefCount,
+  isFreeGiftLocked,
+  getReferralLink,
+  addDemoQualifiedReferral,
   toggleTonConnect,
   resetDemoState,
   saveState,
@@ -652,7 +657,10 @@ function openCaseModal(caseId, onDone) {
         starsSum += g.stars;
       } else {
         nftCount += 1;
-        addGift(g.id, `Кейс «${box.name}»`);
+        addGift(g.id, `Кейс «${box.name}»`, {
+          fromFreeCase: box.price === 0,
+          sourceCase: box.name
+        });
       }
     });
     if (starsSum > 0) addStars(starsSum, `Кейс «${box.name}» (${starsSum} ★)`);
@@ -855,8 +863,22 @@ function openCaseModal(caseId, onDone) {
 
       const totalVal = results.reduce((acc, g) => acc + g.stars, 0);
       const hasNfts = results.some((g) => !g.isStars);
+      const curRefCount = getQualifiedRefCount();
+      const freeLockedNow = isFree && curRefCount < FREE_CASE_REQUIRED_REFS;
       haptic('success');
       playSound(totalVal >= 1000 ? 'bigwin' : 'win');
+
+      const refNoticeHtml = freeLockedNow
+        ? `<div class="ref-gate-box compact">
+            <div class="row-between" style="gap:8px;margin-bottom:6px">
+              <strong style="font-size:12.5px;color:#FDE047">🔒 Условие вывода бесплатного приза</strong>
+              <span class="ref-prog-pill">${curRefCount} / ${FREE_CASE_REQUIRED_REFS}</span>
+            </div>
+            <div class="ref-gate-txt">
+              Чтобы вывести этот подарок на аккаунт, пригласите <strong>${FREE_CASE_REQUIRED_REFS} друзей</strong> по своей реф-ссылке: каждый должен зайти, открыть бесплатный кейс и также пригласить ${FREE_CASE_REQUIRED_REFS} друзей.
+            </div>
+          </div>`
+        : '';
 
       const summaryHtml =
         qty === 1
@@ -867,7 +889,7 @@ function openCaseModal(caseId, onDone) {
                 <strong class="cf-win-title">${escapeHtml(results[0].name)}</strong>
                 <div class="cf-win-val">${tgStarSvg(16, 'cv')} ${results[0].stars.toLocaleString('ru-RU')}</div>
               </div>
-            </div>`
+            </div>${refNoticeHtml}`
           : `<div class="cf-win-banner multi">
               <strong style="font-size:15px">Выпало ${qty} наград на сумму ${totalVal.toLocaleString('ru-RU')} ${tgStarSvg(15, 'cmw')}</strong>
               <div class="cf-win-mini-row">
@@ -885,13 +907,13 @@ function openCaseModal(caseId, onDone) {
 
       curActions.innerHTML = `
         ${summaryHtml}
-        <div class="case-result-actions-grid ${hasNfts ? 'three' : 'two'}">
+        <div class="case-result-actions-grid ${hasNfts && !isFree ? 'three' : isFree ? 'one' : 'two'}">
           ${
-            hasNfts
+            hasNfts && !isFree
               ? `<button type="button" class="btn-secondary" id="case-sell-btn">Продать за ${totalVal.toLocaleString('ru-RU')} ${tgStarSvg(13, 'csb')}</button>`
               : ''
           }
-          <button type="button" class="btn-rubup-primary" id="case-keep-btn">${hasNfts ? 'Забрать в инвентарь' : `Забрать +${totalVal.toLocaleString('ru-RU')}`}</button>
+          <button type="button" class="btn-rubup-primary" id="case-keep-btn">${hasNfts ? (freeLockedNow ? 'Забрать в инвентарь (вывод по реф.)' : 'Забрать в инвентарь') : `Забрать +${totalVal.toLocaleString('ru-RU')}`}</button>
           ${
             !isFree
               ? `<button type="button" class="btn-secondary case-again-btn" id="case-again-btn">Ещё ×${qty}</button>`
@@ -1081,65 +1103,158 @@ function openCaseModal(caseId, onDone) {
 let invRarityFilter = 'all';
 
 function openWithdrawModal(item, gift, onDone) {
-  const s = getState();
   const modalRoot = document.getElementById('modal-root');
 
-  modalRoot.innerHTML = `
-    <div class="modal-backdrop" id="wd-backdrop">
-      <div class="modal-sheet">
-        <div class="row-between" style="margin-bottom:12px">
-          <strong style="font-size:16px">Вывод подарка в Telegram</strong>
-          <button type="button" class="back-pill-btn" id="wd-close">✕</button>
+  const renderWd = () => {
+    const s = getState();
+    const refCount = getQualifiedRefCount();
+    const locked = isFreeGiftLocked(item);
+    const refLink = getReferralLink();
+    const shareText = encodeURIComponent('Забирай бесплатный подарок Telegram в GIFT MONEY! Зайди по ссылке и открой бесплатный кейс 🎁');
+    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${shareText}`;
+
+    if (locked) {
+      const pct = Math.round((refCount / FREE_CASE_REQUIRED_REFS) * 100);
+      modalRoot.innerHTML = `
+        <div class="modal-backdrop" id="wd-backdrop">
+          <div class="modal-sheet">
+            <div class="row-between" style="margin-bottom:12px">
+              <strong style="font-size:16px">Условие вывода подарка</strong>
+              <button type="button" class="back-pill-btn" id="wd-close">✕</button>
+            </div>
+
+            <div class="panel-card" style="text-align:center;margin-bottom:10px">
+              <div style="display:flex;justify-content:center;margin-bottom:8px">${giftSvg(gift.id, 84)}</div>
+              <strong style="font-size:16px">${escapeHtml(gift.name)}</strong>
+              <div class="text-gold inline-flex-ic" style="gap:4px;font-size:13px;font-weight:800;margin-top:4px">${tgStarSvg(13, 'wgl')} ${gift.stars.toLocaleString('ru-RU')}</div>
+            </div>
+
+            <div class="ref-gate-box" style="margin-bottom:12px">
+              <div class="row-between" style="margin-bottom:6px">
+                <strong style="font-size:13.5px;color:#FDE047">🔒 Пригласите ${FREE_CASE_REQUIRED_REFS} друзей</strong>
+                <span class="ref-prog-pill">${refCount} / ${FREE_CASE_REQUIRED_REFS}</span>
+              </div>
+              <div class="ref-gate-txt" style="margin-bottom:10px">
+                Подарок выпал из бесплатного кейса. Чтобы вывести его на свой Telegram-аккаунт, пригласите <strong>${FREE_CASE_REQUIRED_REFS} друзей</strong> по вашей ссылке — каждый друг должен зайти, открыть бесплатный кейс и также пригласить ${FREE_CASE_REQUIRED_REFS} друзей.
+              </div>
+
+              <div class="ref-prog-bar">
+                <div class="ref-prog-fill" style="width:${pct}%"></div>
+              </div>
+
+              <div class="ref-slots-row">
+                ${Array.from({ length: FREE_CASE_REQUIRED_REFS })
+                  .map((_, i) => {
+                    const done = i < refCount;
+                    return `<div class="ref-slot ${done ? 'done' : ''}">
+                      <span class="ref-slot-ico">${done ? '✓' : i + 1}</span>
+                      <span class="ref-slot-lbl">${done ? 'Готово' : 'Друг'}</span>
+                    </div>`;
+                  })
+                  .join('')}
+              </div>
+
+              <div class="ref-link-row">
+                <span class="ref-link-txt">${escapeHtml(refLink)}</span>
+                <button type="button" class="hub-banner-cta" id="wd-copy-ref">Копия</button>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+                <a class="btn-rubup-primary" href="${shareUrl}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:12.5px;padding:10px">Поделиться в TG</a>
+                <button type="button" class="ref-demo-btn" id="wd-demo-ref">+1 друг (демо-тест)</button>
+              </div>
+            </div>
+
+            <button type="button" class="btn-secondary" disabled style="width:100%">Вывод заблокирован (${refCount}/${FREE_CASE_REQUIRED_REFS} друзей)</button>
+          </div>
         </div>
+      `;
 
-        <div class="panel-card" style="text-align:center">
-          <div style="display:flex;justify-content:center;margin-bottom:8px">${giftSvg(gift.id, 84)}</div>
-          <strong style="font-size:16px">${gift.name}</strong>
-          <div class="text-gold" style="font-size:13px;font-weight:800;margin-top:2px">Ценность: ${gift.stars} ★</div>
-        </div>
-
-        <label class="muted" style="display:block;margin-bottom:6px">Ваш Telegram @username для получения NFT:</label>
-        <input type="text" id="wd-username" value="@${escapeHtml(s.user.username)}" style="width:100%;background:#0B0E1A;border:1px solid var(--border-strong);border-radius:12px;padding:12px;margin-bottom:10px;font-size:14px" />
-        <div class="muted" style="margin-bottom:12px">Подарок отправляется через официальный Fragment / Telegram Gifts бот в течение 1–5 минут.</div>
-
-        <button type="button" class="btn-primary" id="wd-confirm-btn">Подтвердить вывод в TG</button>
-      </div>
-    </div>
-  `;
-
-  modalRoot.querySelector('#wd-close').onclick = closeModal;
-  modalRoot.querySelector('#wd-backdrop').onclick = (e) => {
-    if (e.target.id === 'wd-backdrop') closeModal();
-  };
-
-  modalRoot.querySelector('#wd-confirm-btn').onclick = () => {
-    const username = modalRoot.querySelector('#wd-username').value.trim();
-    if (!username || username.length < 2) {
-      showToast('Укажите корректный @username', 'error');
+      modalRoot.querySelector('#wd-close').onclick = closeModal;
+      modalRoot.querySelector('#wd-backdrop').onclick = (e) => {
+        if (e.target.id === 'wd-backdrop') closeModal();
+      };
+      modalRoot.querySelector('#wd-copy-ref').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(refLink);
+        } catch {
+          // Ignore clipboard errors
+        }
+        playSound('click');
+        showToast('Реферальная ссылка скопирована!');
+      };
+      modalRoot.querySelector('#wd-demo-ref').onclick = () => {
+        if (!addDemoQualifiedReferral()) return;
+        playSound('gem');
+        haptic('success');
+        const nextCount = getQualifiedRefCount();
+        showToast(nextCount >= FREE_CASE_REQUIRED_REFS ? '5/5 друзей выполнено! Вывод разблокирован 🎉' : `Демо-друг засчитан (${nextCount}/${FREE_CASE_REQUIRED_REFS})`);
+        if (onDone) onDone();
+        renderWd();
+      };
       return;
     }
-    const removed = removeGift(item.uid);
-    if (!removed) return;
-    const req = addWithdrawal(gift, username);
-    playSound('win');
-    haptic('success');
 
-    if (window.GIFT_MONEY_API) {
-      fetch(`${window.GIFT_MONEY_API}/api/withdraw`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          initData: window.Telegram?.WebApp?.initData || '',
-          giftId: gift.id,
-          username: req.username
-        })
-      }).catch(() => {});
-    }
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" id="wd-backdrop">
+        <div class="modal-sheet">
+          <div class="row-between" style="margin-bottom:12px">
+            <strong style="font-size:16px">Вывод подарка в Telegram</strong>
+            <button type="button" class="back-pill-btn" id="wd-close">✕</button>
+          </div>
 
-    showToast(`Заявка ${req.id} на вывод ${gift.name} → @${req.username} создана!`);
-    closeModal();
-    onDone();
+          <div class="panel-card" style="text-align:center">
+            <div style="display:flex;justify-content:center;margin-bottom:8px">${giftSvg(gift.id, 84)}</div>
+            <strong style="font-size:16px">${escapeHtml(gift.name)}</strong>
+            <div class="text-gold inline-flex-ic" style="gap:4px;font-size:13px;font-weight:800;margin-top:4px">${tgStarSvg(13, 'wg')} ${gift.stars.toLocaleString('ru-RU')}</div>
+            ${item.fromFreeCase ? '<div style="margin-top:6px;font-size:11.5px;color:#4ADE80;font-weight:700">✓ Условие 5/5 друзей выполнено — вывод доступен</div>' : ''}
+          </div>
+
+          <label class="muted" style="display:block;margin-bottom:6px">Ваш Telegram @username для получения подарка:</label>
+          <input type="text" id="wd-username" value="@${escapeHtml(s.user.username)}" style="width:100%;background:#0B0E1A;border:1px solid var(--border-strong);border-radius:12px;padding:12px;margin-bottom:10px;font-size:14px" />
+          <div class="muted" style="margin-bottom:12px">Подарок отправляется через официальный Fragment / Telegram Gifts бот в течение 1–5 минут.</div>
+
+          <button type="button" class="btn-primary" id="wd-confirm-btn">Подтвердить вывод в TG</button>
+        </div>
+      </div>
+    `;
+
+    modalRoot.querySelector('#wd-close').onclick = closeModal;
+    modalRoot.querySelector('#wd-backdrop').onclick = (e) => {
+      if (e.target.id === 'wd-backdrop') closeModal();
+    };
+
+    modalRoot.querySelector('#wd-confirm-btn').onclick = () => {
+      const username = modalRoot.querySelector('#wd-username').value.trim();
+      if (!username || username.length < 2) {
+        showToast('Укажите корректный @username', 'error');
+        return;
+      }
+      const removed = removeGift(item.uid);
+      if (!removed) return;
+      const req = addWithdrawal(gift, username);
+      playSound('win');
+      haptic('success');
+
+      if (window.GIFT_MONEY_API) {
+        fetch(`${window.GIFT_MONEY_API}/api/withdraw`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            initData: window.Telegram?.WebApp?.initData || '',
+            giftId: gift.id,
+            username: req.username
+          })
+        }).catch(() => {});
+      }
+
+      showToast(`Заявка ${req.id} на вывод ${gift.name} → @${req.username} создана!`);
+      closeModal();
+      onDone();
+    };
   };
+
+  renderWd();
 }
 
 export function renderInventory(root, onOpenCases, onOpenUpgrade) {
@@ -1200,21 +1315,23 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
             ${filtered
               .map((item) => {
                 const g = getGiftById(item.giftId);
+                const locked = isFreeGiftLocked(item);
+                const refCnt = getQualifiedRefCount();
                 return `
-                  <div class="gift-card">
+                  <div class="gift-card ${locked ? 'is-ref-locked' : ''}">
                     <div class="row-between" style="width:100%">
                       <span class="rarity-tag rarity-${g.rarity}">${g.rarity}</span>
-                      ${g.nft ? '<span class="nft-badge">TG NFT</span>' : ''}
+                      ${locked ? `<span class="ref-lock-badge">🔒 ${refCnt}/${FREE_CASE_REQUIRED_REFS}</span>` : g.nft ? '<span class="nft-badge">TG NFT</span>' : g.isTgStarGift ? '<span class="nft-badge">TG Gift</span>' : ''}
                     </div>
                     <div class="gift-emoji-box rarity-glow-${g.rarity}">${giftSvg(g.id, 78)}</div>
-                    <strong style="font-size:14px">${g.name}</strong>
-                    <span class="text-gold" style="font-size:13px;font-weight:800">★ ${g.stars}</span>
+                    <strong style="font-size:14px">${escapeHtml(g.name)}</strong>
+                    <span class="text-gold inline-flex-ic" style="gap:3px;font-size:13px;font-weight:800">${tgStarSvg(13, `ig_${item.uid}`)} ${g.stars.toLocaleString('ru-RU')}</span>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%">
-                      <button type="button" class="quick-bet-btn inv-sell" data-uid="${item.uid}">Продать</button>
-                      <button type="button" class="quick-bet-btn inv-upg" data-uid="${item.uid}">Апгрейд</button>
+                      <button type="button" class="quick-bet-btn inv-sell" data-uid="${item.uid}" ${locked ? 'disabled title="Приз из бесплатного кейса"' : ''}>Продать</button>
+                      <button type="button" class="quick-bet-btn inv-upg" data-uid="${item.uid}" ${locked ? 'disabled title="Приз из бесплатного кейса"' : ''}>Апгрейд</button>
                     </div>
-                    <button type="button" class="btn-secondary inv-withdraw" data-uid="${item.uid}" style="padding:8px;font-size:12px">
-                      Вывести в TG
+                    <button type="button" class="btn-secondary inv-withdraw ${locked ? 'locked-wd' : ''}" data-uid="${item.uid}" style="padding:8px;font-size:12px">
+                      ${locked ? `🔒 Условия (${refCnt}/${FREE_CASE_REQUIRED_REFS})` : 'Вывести в TG'}
                     </button>
                   </div>
                 `;
@@ -1246,10 +1363,14 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
   const sellAllBtn = root.querySelector('#inv-sell-all');
   if (sellAllBtn) {
     sellAllBtn.onclick = () => {
-      if (s.inventory.length === 0) return;
-      const sum = s.inventory.reduce((acc, i) => acc + getGiftById(i.giftId).stars, 0);
-      const count = s.inventory.length;
-      s.inventory = [];
+      const sellable = s.inventory.filter((i) => !isFreeGiftLocked(i));
+      if (sellable.length === 0) {
+        showToast(`Призы из бесплатных кейсов ждут ${FREE_CASE_REQUIRED_REFS} друзей`, 'error');
+        return;
+      }
+      const sum = sellable.reduce((acc, i) => acc + getGiftById(i.giftId).stars, 0);
+      const count = sellable.length;
+      s.inventory = s.inventory.filter((i) => isFreeGiftLocked(i));
       addStars(sum, `Массовая продажа (${count} шт.)`);
       playSound('coin');
       haptic('success');
@@ -1260,6 +1381,11 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
 
   root.querySelectorAll('.inv-sell').forEach((btn) => {
     btn.onclick = () => {
+      const item = s.inventory.find((i) => i.uid === btn.dataset.uid);
+      if (!item || isFreeGiftLocked(item)) {
+        showToast(`Сначала пригласите ${FREE_CASE_REQUIRED_REFS} друзей для разблокировки приза`, 'error');
+        return;
+      }
       const removed = removeGift(btn.dataset.uid);
       if (!removed) return;
       const g = getGiftById(removed.giftId);
@@ -1273,6 +1399,11 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
 
   root.querySelectorAll('.inv-upg').forEach((btn) => {
     btn.onclick = () => {
+      const item = s.inventory.find((i) => i.uid === btn.dataset.uid);
+      if (isFreeGiftLocked(item)) {
+        showToast(`Сначала пригласите ${FREE_CASE_REQUIRED_REFS} друзей для разблокировки приза`, 'error');
+        return;
+      }
       playSound('click');
       onOpenUpgrade(btn.dataset.uid);
     };
@@ -1339,11 +1470,23 @@ export function renderEarn(root, onNavigateTab = null) {
     </div>
 
     <div class="panel-card">
-      <strong class="inline-flex-ic" style="margin-bottom:4px">${UI_ICONS.users} Реферальная программа</strong>
-      <div class="muted" style="margin-bottom:10px">Получайте 10% с каждого пополнения приглашённых друзей</div>
-      <div class="bet-amount-box" style="justify-content:space-between;padding:10px 12px;margin:0">
-        <span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${refLink}</span>
+      <div class="row-between" style="margin-bottom:6px">
+        <strong class="inline-flex-ic">${UI_ICONS.users} Реферальная программа</strong>
+        <span class="ref-prog-pill">${getQualifiedRefCount()} / ${FREE_CASE_REQUIRED_REFS}</span>
+      </div>
+      <div class="muted" style="margin-bottom:10px">
+        Пригласите <strong>${FREE_CASE_REQUIRED_REFS} друзей</strong> по вашей ссылке (каждый должен открыть бесплатный кейс и также пригласить ${FREE_CASE_REQUIRED_REFS} друзей) — это откроет вывод бесплатных призов! Также получайте 10% с пополнений друзей.
+      </div>
+      <div class="ref-prog-bar" style="margin-bottom:10px">
+        <div class="ref-prog-fill" style="width:${Math.round((getQualifiedRefCount() / FREE_CASE_REQUIRED_REFS) * 100)}%"></div>
+      </div>
+      <div class="bet-amount-box" style="justify-content:space-between;padding:10px 12px;margin:0 0 8px">
+        <span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${getReferralLink()}</span>
         <button type="button" class="hub-banner-cta" id="copy-ref-btn">Копировать</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <a class="btn-rubup-primary" href="https://t.me/share/url?url=${encodeURIComponent(getReferralLink())}&text=${encodeURIComponent('Забирай бесплатный подарок Telegram в GIFT MONEY!')}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:12.5px;padding:10px">Поделиться в TG</a>
+        <button type="button" class="ref-demo-btn" id="earn-demo-ref-btn" ${getQualifiedRefCount() >= FREE_CASE_REQUIRED_REFS ? 'disabled' : ''}>${getQualifiedRefCount() >= FREE_CASE_REQUIRED_REFS ? '✓ 5/5 выполнено' : '+1 друг (демо-тест)'}</button>
       </div>
     </div>
 
@@ -1399,6 +1542,18 @@ export function renderEarn(root, onNavigateTab = null) {
     showToast(`Бонус +${reward} ★ начислен!`);
     renderEarn(root, onNavigateTab);
   };
+
+  const earnDemoRef = root.querySelector('#earn-demo-ref-btn');
+  if (earnDemoRef) {
+    earnDemoRef.onclick = () => {
+      if (!addDemoQualifiedReferral()) return;
+      playSound('gem');
+      haptic('success');
+      const nextCount = getQualifiedRefCount();
+      showToast(nextCount >= FREE_CASE_REQUIRED_REFS ? '5/5 друзей выполнено! Вывод открыт 🎉' : `Демо-друг засчитан (${nextCount}/${FREE_CASE_REQUIRED_REFS})`);
+      renderEarn(root, onNavigateTab);
+    };
+  }
 
   root.querySelector('#copy-ref-btn').onclick = async () => {
     try {
@@ -1817,11 +1972,13 @@ export function openCashierModal(initialTab = 'deposit', onDone = null) {
                                 ${nftItems
                                   .map((item) => {
                                     const g = getGiftById(item.giftId);
+                                    const locked = isFreeGiftLocked(item);
                                     return `
                                       <button type="button" class="upg-item-card cash-wd-gift ${item.uid === selectedGiftUid ? 'active' : ''}" data-uid="${item.uid}">
+                                        ${locked ? `<span class="ref-lock-badge mini">🔒 ${getQualifiedRefCount()}/${FREE_CASE_REQUIRED_REFS}</span>` : ''}
                                         ${giftSvg(g.id, 42)}
-                                        <span class="upg-ic-name">${g.name}</span>
-                                        <span class="text-gold" style="font-size:11px;font-weight:800">${g.stars} ★</span>
+                                        <span class="upg-ic-name">${escapeHtml(g.name)}</span>
+                                        <span class="text-gold inline-flex-ic" style="gap:2px;font-size:11px;font-weight:800">${tgStarSvg(10, `cg_${item.uid}`)}${g.stars}</span>
                                       </button>
                                     `;
                                   })
@@ -2041,6 +2198,13 @@ export function openCashierModal(initialTab = 'deposit', onDone = null) {
         const item = getState().inventory.find((i) => i.uid === selectedGiftUid);
         if (!item) return;
         const gift = getGiftById(item.giftId);
+        if (isFreeGiftLocked(item)) {
+          showToast(`Пригласите ${FREE_CASE_REQUIRED_REFS} друзей для вывода бесплатного приза`, 'error');
+          openWithdrawModal(item, gift, () => {
+            if (onDone) onDone();
+          });
+          return;
+        }
         const user = modalRoot.querySelector('#cash-wd-gift-user')?.value.trim();
         if (!user || user.length < 2) {
           showToast('Укажите @username получателя', 'error');
