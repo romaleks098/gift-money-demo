@@ -570,15 +570,15 @@ function mountUpgrade(root, onBack, opts = {}) {
 function mountStorm(root, onBack) {
   const BET_STEPS = [5, 9, 15, 25, 50, 100, 200, 500, 1000, 2500, 5000];
   const SYMBOLS = [
-    { id: 'apple', label: 'Яблоко', base: 0.78, weight: 8 },
-    { id: 'plum', label: 'Слива', base: 0.60, weight: 9 },
-    { id: 'watermelon', label: 'Арбуз', base: 0.48, weight: 10 },
-    { id: 'grape', label: 'Виноград', base: 0.38, weight: 12 },
-    { id: 'banana', label: 'Банан', base: 0.30, weight: 13 },
-    { id: 'flower', label: 'Цветок', base: 0.25, weight: 14 },
-    { id: 'diamond', label: 'Ромб', base: 0.20, weight: 16 },
-    { id: 'hex', label: 'Сота', base: 0.17, weight: 17 },
-    { id: 'drop', label: 'Капля', base: 0.14, weight: 18 }
+    { id: 'apple', label: 'Яблоко', base: 0.78, weight: 8, color: '#FF4757' },
+    { id: 'plum', label: 'Слива', base: 0.60, weight: 9, color: '#A855F7' },
+    { id: 'watermelon', label: 'Арбуз', base: 0.48, weight: 10, color: '#22C55E' },
+    { id: 'grape', label: 'Виноград', base: 0.38, weight: 12, color: '#8B5CF6' },
+    { id: 'banana', label: 'Банан', base: 0.30, weight: 13, color: '#FACC15' },
+    { id: 'flower', label: 'Цветок', base: 0.25, weight: 14, color: '#F472B6' },
+    { id: 'diamond', label: 'Ромб', base: 0.20, weight: 16, color: '#FB923C' },
+    { id: 'hex', label: 'Сота', base: 0.17, weight: 17, color: '#FBBF24' },
+    { id: 'drop', label: 'Капля', base: 0.14, weight: 18, color: '#38BDF8' }
   ];
   const TOTAL_SYM_W = SYMBOLS.reduce((a, s) => a + s.weight, 0);
   const BOMB_MULTS = [
@@ -601,8 +601,20 @@ function mountStorm(root, onBack) {
     'hex', 'watermelon', 'plum', 'banana', 'drop', 'diamond',
     'diamond', 'grape', 'flower', 'apple', 'hex', 'watermelon'
   ];
+  const SYM_ASSETS = [
+    'apple', 'plum', 'watermelon', 'grape', 'banana',
+    'flower', 'diamond', 'hex', 'drop', 'lollipop', 'bomb'
+  ];
+  const symSrc = (name) => `assets/candy_boom/${name}.png?v=20261220b`;
+  const symImg = (name, label = '', cls = 'cb-sym-img') =>
+    `<img class="${cls}" src="${symSrc(name)}" alt="" aria-label="${escapeHtml(label)}" draggable="false" decoding="async" />`;
 
-  let betIdx = 1; // 9 ★ (gives 9 / 11 / 16 matching reference)
+  SYM_ASSETS.forEach((name) => {
+    const img = new Image();
+    img.src = symSrc(name);
+  });
+
+  let betIdx = 1; // 9 ★
   let bet = BET_STEPS[betIdx];
   let chanceMode = 'none'; // 'none' | 'double' | 'triple'
   let speedLv = 1; // 1 | 2 | 3
@@ -610,20 +622,36 @@ function mountStorm(root, onBack) {
   let spinning = false;
   let settingsOpen = false;
   let lastWin = 0;
-  let chainPopup = '';
   let fsLeft = 0;
   let fsTotal = 0;
   let fsMult = 0;
   let fsTotalWin = 0;
   let board = [];
-  let highlightedSet = new Set();
-  let newDropSet = new Set();
-  let explodingBombs = new Set();
   let lastStatusMsg = 'ДЕЛАЙТЕ ВАШИ СТАВКИ!';
-  const timers = [];
+  let timers = [];
+  let fxParticles = [];
+  let fxRafId = null;
+  let fxLastTs = performance.now();
+  let ceParticles = [];
+  let ceRafId = null;
+  let ceLastTs = performance.now();
+  let unmounted = false;
+  let countUpRaf = null;
   const fairHash = generateFairHash('storm');
 
   document.body.classList.add('candy-boom-open');
+
+  const schedule = (fn, ms) => {
+    const id = setTimeout(() => {
+      if (!unmounted) fn();
+    }, ms);
+    timers.push(id);
+    return id;
+  };
+  const clearAllTimers = () => {
+    timers.forEach(clearTimeout);
+    timers = [];
+  };
 
   const getEffBet = () => {
     if (chanceMode === 'triple') return Math.round(bet * 1.8);
@@ -676,28 +704,7 @@ function mountStorm(root, onBack) {
       const sym = SYMBOLS.find((s) => s.id === id) || SYMBOLS[0];
       return { kind: 'sym', id: sym.id, base: sym.base };
     });
-    newDropSet = new Set();
   };
-
-  const initBoard = (dropAnim = false) => {
-    board = Array.from({ length: 30 }, () => rollCell(fsLeft > 0));
-    newDropSet = new Set(dropAnim ? Array.from({ length: 30 }, (_, i) => i) : []);
-  };
-
-  const SYM_ASSETS = [
-    'apple', 'plum', 'watermelon', 'grape', 'banana',
-    'flower', 'diamond', 'hex', 'drop', 'lollipop', 'bomb'
-  ];
-  const symSrc = (name) => `assets/candy_boom/${name}.png?v=20261220b`;
-  const symImg = (name, label = '', cls = 'cb-sym-img') =>
-    `<img class="${cls}" src="${symSrc(name)}" alt="" aria-label="${escapeHtml(label)}" draggable="false" decoding="async" />`;
-
-  // Preload all 3D PNG sprites so cascades never flicker
-  SYM_ASSETS.forEach((name) => {
-    const img = new Image();
-    img.src = symSrc(name);
-  });
-
   initShowcaseBoard();
 
   const logoMarkup = () => `
@@ -707,45 +714,522 @@ function mountStorm(root, onBack) {
     </div>
   `;
 
+  const buildCellInner = (cell) => {
+    if (cell.kind === 'bomb') {
+      return `
+        ${symImg('bomb', `${cell.mult}x`, 'cb-sym-img cb-sym-bomb')}
+        <span class="cb-bomb-txt">${cell.mult}x</span>
+      `;
+    }
+    if (cell.kind === 'scatter') {
+      return `
+        ${symImg('lollipop', 'BONUS', 'cb-sym-img cb-sym-scatter')}
+        <span class="cb-scatter-txt">BONUS</span>
+      `;
+    }
+    const symMeta = SYMBOLS.find((x) => x.id === cell.id);
+    return symImg(symMeta ? cell.id : 'apple', symMeta ? symMeta.label : '');
+  };
+
+  const cellClasses = (cell, extra = '') => {
+    const kindCls = cell.kind === 'bomb' ? 'bomb' : cell.kind === 'scatter' ? 'scatter' : '';
+    return `cb-cell ${kindCls} ${extra}`.trim();
+  };
+
+  const renderGridCells = (mode = 'static', fallMap = null) => {
+    const gridEl = root.querySelector('#cb-grid-6x5');
+    if (!gridEl) return;
+    gridEl.innerHTML = board
+      .map((cell, idx) => {
+        const col = idx % 6;
+        const row = Math.floor(idx / 6);
+        let extra = '';
+        let style = '';
+        if (mode === 'drop-in') {
+          extra = 'cb-drop-in';
+          const delay = Math.round((col * 44 + (4 - row) * 22) * (speedLv === 3 ? 0.4 : speedLv === 2 ? 0.68 : 1));
+          style = `style="animation-delay:${delay}ms;--cb-drop-dur:${speedLv === 3 ? '190ms' : speedLv === 2 ? '270ms' : '380ms'}"`;
+        } else if (mode === 'gravity' && fallMap && fallMap[idx] > 0) {
+          extra = 'cb-gravity-fall';
+          const rows = fallMap[idx];
+          const dur = Math.min(460, Math.round((180 + rows * 62) * (speedLv === 3 ? 0.48 : speedLv === 2 ? 0.72 : 1)));
+          const delay = Math.round(col * (speedLv === 3 ? 14 : 28));
+          style = `style="--drop-y:calc(-${rows} * 108%);--cb-grav-dur:${dur}ms;animation-delay:${delay}ms"`;
+        }
+        return `<div class="${cellClasses(cell, extra)}" data-idx="${idx}" ${style}>${buildCellInner(cell)}</div>`;
+      })
+      .join('');
+  };
+
+  // --- 60 FPS Grid FX Particle Canvas ---
+  const ensureFxLoop = () => {
+    if (fxRafId || unmounted) return;
+    fxLastTs = performance.now();
+    const tick = (now) => {
+      if (unmounted) { fxRafId = null; return; }
+      const canvas = root.querySelector('#cb-fx-canvas');
+      if (!canvas) { fxRafId = null; return; }
+      const dt = Math.min(0.05, (now - fxLastTs) / 1000);
+      fxLastTs = now;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = canvas.clientWidth || 420;
+      const h = canvas.clientHeight || 350;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const c = canvas.getContext('2d');
+      c.save();
+      c.scale(dpr, dpr);
+      c.clearRect(0, 0, w, h);
+      for (let i = fxParticles.length - 1; i >= 0; i--) {
+        const p = fxParticles[i];
+        p.life -= dt;
+        if (p.life <= 0) { fxParticles.splice(i, 1); continue; }
+        p.vy += (p.g ?? 420) * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vrot * dt;
+        const alpha = Math.min(1, p.life / p.maxLife);
+        c.save();
+        c.globalAlpha = alpha;
+        c.translate(p.x, p.y);
+        c.rotate(p.rot);
+        if (p.shape === 'star') {
+          c.fillStyle = p.col;
+          c.beginPath();
+          for (let s = 0; s < 5; s++) {
+            const a = (s * 4 * Math.PI) / 5 - Math.PI / 2;
+            const px = Math.cos(a) * p.r;
+            const py = Math.sin(a) * p.r;
+            if (s === 0) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.closePath();
+          c.fill();
+        } else if (p.shape === 'shard') {
+          c.fillStyle = p.col;
+          c.beginPath();
+          c.roundRect(-p.r, -p.r * 0.65, p.r * 2, p.r * 1.3, p.r * 0.4);
+          c.fill();
+          c.fillStyle = 'rgba(255,255,255,0.55)';
+          c.beginPath();
+          c.arc(-p.r * 0.3, -p.r * 0.2, p.r * 0.28, 0, Math.PI * 2);
+          c.fill();
+        } else {
+          c.fillStyle = p.col;
+          c.beginPath();
+          c.arc(0, 0, p.r, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+      }
+      c.restore();
+      if (fxParticles.length > 0) {
+        fxRafId = requestAnimationFrame(tick);
+      } else {
+        fxRafId = null;
+      }
+    };
+    fxRafId = requestAnimationFrame(tick);
+  };
+
+  const spawnCellBurst = (cellIdx, baseCol = '#FDE047', count = 12) => {
+    const frame = root.querySelector('#cb-grid-frame');
+    const cellEl = root.querySelector(`.cb-cell[data-idx="${cellIdx}"]`);
+    if (!frame || !cellEl) return;
+    const fRect = frame.getBoundingClientRect();
+    const cRect = cellEl.getBoundingClientRect();
+    const cx = cRect.left - fRect.left + cRect.width / 2;
+    const cy = cRect.top - fRect.top + cRect.height / 2;
+    const palette = [baseCol, '#FFFFFF', '#FDE047', '#F472B6'];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 75 + Math.random() * 190;
+      const life = 0.42 + Math.random() * 0.35;
+      fxParticles.push({
+        x: cx + (Math.random() - 0.5) * 14,
+        y: cy + (Math.random() - 0.5) * 14,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 95,
+        g: 460,
+        r: i % 3 === 0 ? 5.5 + Math.random() * 3.5 : 3 + Math.random() * 3.2,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 11,
+        col: palette[i % palette.length],
+        shape: i % 3 === 0 ? 'star' : i % 2 === 0 ? 'shard' : 'dot',
+        life,
+        maxLife: life
+      });
+    }
+    ensureFxLoop();
+  };
+
+  // --- Fullscreen Big Win / Bonus Fountain Canvas ---
+  const ensureCeLoop = () => {
+    if (ceRafId || unmounted) return;
+    ceLastTs = performance.now();
+    const tick = (now) => {
+      if (unmounted) { ceRafId = null; return; }
+      const canvas = root.querySelector('#cb-celeb-canvas');
+      if (!canvas) { ceRafId = null; return; }
+      const dt = Math.min(0.05, (now - ceLastTs) / 1000);
+      ceLastTs = now;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = canvas.clientWidth || window.innerWidth;
+      const h = canvas.clientHeight || window.innerHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const c = canvas.getContext('2d');
+      c.save();
+      c.scale(dpr, dpr);
+      c.clearRect(0, 0, w, h);
+      for (let i = ceParticles.length - 1; i >= 0; i--) {
+        const p = ceParticles[i];
+        p.life -= dt;
+        if (p.life <= 0) { ceParticles.splice(i, 1); continue; }
+        p.vy += p.g * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vrot * dt;
+        const alpha = Math.min(1, p.life / p.maxLife * 1.4);
+        c.save();
+        c.globalAlpha = alpha;
+        c.translate(p.x, p.y);
+        c.rotate(p.rot);
+        c.fillStyle = p.col;
+        if (p.shape === 'star') {
+          c.beginPath();
+          for (let s = 0; s < 5; s++) {
+            const a = (s * 4 * Math.PI) / 5 - Math.PI / 2;
+            const px = Math.cos(a) * p.r;
+            const py = Math.sin(a) * p.r;
+            if (s === 0) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.closePath();
+          c.fill();
+        } else {
+          c.beginPath();
+          c.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+      }
+      c.restore();
+      if (ceParticles.length > 0) {
+        ceRafId = requestAnimationFrame(tick);
+      } else {
+        ceRafId = null;
+      }
+    };
+    ceRafId = requestAnimationFrame(tick);
+  };
+
+  const spawnFountain = (count = 56) => {
+    const w = window.innerWidth || 800;
+    const h = window.innerHeight || 600;
+    const cols = ['#FDE047', '#F59E0B', '#EC4899', '#FFFFFF', '#A855F7', '#38BDF8'];
+    for (let i = 0; i < count; i++) {
+      const side = i % 2 === 0 ? 0.25 : 0.75;
+      const life = 1.2 + Math.random() * 1.1;
+      ceParticles.push({
+        x: w * side + (Math.random() - 0.5) * 80,
+        y: h * 0.72,
+        vx: (Math.random() - 0.5) * 360 + (side < 0.5 ? 110 : -110),
+        vy: -(380 + Math.random() * 340),
+        g: 620,
+        r: 6 + Math.random() * 6,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 9,
+        col: cols[i % cols.length],
+        shape: i % 2 === 0 ? 'star' : 'coin',
+        life,
+        maxLife: life
+      });
+    }
+    ensureCeLoop();
+  };
+
+  const triggerShake = (heavy = false) => {
+    const frame = root.querySelector('#cb-grid-frame');
+    if (!frame) return;
+    frame.classList.remove('cb-shake', 'cb-shake-heavy');
+    void frame.offsetWidth;
+    frame.classList.add(heavy ? 'cb-shake-heavy' : 'cb-shake');
+    schedule(() => frame.classList.remove('cb-shake', 'cb-shake-heavy'), 420);
+  };
+
+  const showFloatingBadge = (text, xPx = null, yPx = null, cls = 'cb-float-popup') => {
+    const fxLayer = root.querySelector('#cb-popup-layer');
+    if (!fxLayer) return;
+    const el = document.createElement('div');
+    el.className = cls;
+    el.textContent = text;
+    if (xPx !== null && yPx !== null) {
+      el.style.left = `${xPx}px`;
+      el.style.top = `${yPx}px`;
+    }
+    fxLayer.appendChild(el);
+    schedule(() => el.remove(), cls.includes('cluster') ? 950 : 1200);
+    return el;
+  };
+
+  const clearPopups = () => {
+    const fxLayer = root.querySelector('#cb-popup-layer');
+    if (fxLayer) fxLayer.innerHTML = '';
+  };
+
+  const showCelebrationOverlay = ({ kicker, title, amount = 0, theme = 'win', autoMs = 1900, onDone = null }) => {
+    const layer = root.querySelector('#cb-celebration-layer');
+    if (!layer) { if (onDone) onDone(); return; }
+    if (countUpRaf) { cancelAnimationFrame(countUpRaf); countUpRaf = null; }
+    layer.innerHTML = `
+      <div class="cb-celeb-backdrop ${theme}">
+        <div class="cb-celeb-card">
+          <div class="cb-celeb-kicker">${escapeHtml(kicker)}</div>
+          <div class="cb-celeb-title">${escapeHtml(title)}</div>
+          ${amount > 0 ? `<div class="cb-celeb-amount" id="cb-celeb-num">+0 ★</div>` : ''}
+          <div class="cb-celeb-hint">Нажмите, чтобы продолжить</div>
+        </div>
+      </div>
+    `;
+    layer.classList.add('open');
+    if (theme === 'win' || theme === 'summary') spawnFountain(theme === 'win' ? 68 : 48);
+    if (amount > 0) {
+      const numEl = layer.querySelector('#cb-celeb-num');
+      const start = performance.now();
+      const dur = Math.min(1150, autoMs * 0.65);
+      const step = (now) => {
+        if (unmounted) return;
+        const t = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = Math.round(amount * eased);
+        if (numEl) numEl.textContent = `+${val.toLocaleString('ru-RU')} ★`;
+        if (t < 1) countUpRaf = requestAnimationFrame(step);
+        else countUpRaf = null;
+      };
+      countUpRaf = requestAnimationFrame(step);
+    }
+    let finished = false;
+    let dismissTimer = null;
+    const close = () => {
+      if (finished) return;
+      finished = true;
+      if (dismissTimer) clearTimeout(dismissTimer);
+      if (countUpRaf) { cancelAnimationFrame(countUpRaf); countUpRaf = null; }
+      layer.classList.remove('open');
+      layer.innerHTML = '';
+      if (onDone) onDone();
+    };
+    layer.onclick = close;
+    dismissTimer = schedule(close, autoMs);
+  };
+
+  // True column gravity: computes fallRows for BOTH surviving and new cells
   const applyColumnGravity = (removeSet) => {
-    const droppedIndices = new Set();
+    const fallMap = new Array(30).fill(0);
     for (let c = 0; c < 6; c++) {
       const survivors = [];
       for (let r = 0; r < 5; r++) {
         const idx = r * 6 + c;
-        if (!removeSet.has(idx)) survivors.push(board[idx]);
+        if (!removeSet.has(idx)) survivors.push({ cell: board[idx], origRow: r });
       }
       const missing = 5 - survivors.length;
       for (let r = 0; r < 5; r++) {
         const idx = r * 6 + c;
         if (r < missing) {
           board[idx] = rollCell(fsLeft > 0);
-          droppedIndices.add(idx);
+          fallMap[idx] = missing + (missing - r) * 0.35;
         } else {
-          board[idx] = survivors[r - missing];
+          const s = survivors[r - missing];
+          board[idx] = s.cell;
+          fallMap[idx] = Math.max(0, r - s.origRow);
         }
       }
     }
-    newDropSet = droppedIndices;
+    return fallMap;
   };
 
-  let runSpinRef = () => {};
-
-  const render = (statusMsg = lastStatusMsg) => {
+  const syncControls = (statusMsg = lastStatusMsg) => {
     lastStatusMsg = statusMsg;
     const s = getState();
     const effBet = getEffBet();
     const doubleCost = Math.round(bet * 1.25);
     const tripleCost = Math.round(bet * 1.8);
-    const bonusCost = bet * 35;
     const soundOn = isSoundEnabled();
+
+    const fsWrap = root.querySelector('.cb-fullscreen');
+    if (fsWrap) fsWrap.classList.toggle('freespins', fsLeft > 0);
+
+    const ribbon = root.querySelector('#cb-fs-ribbon');
+    if (ribbon) {
+      if (fsLeft > 0) {
+        ribbon.hidden = false;
+        ribbon.textContent = `ФРИСПИНЫ ${fsLeft}/${fsTotal} • ×${Math.max(1, fsMult)}`;
+      } else {
+        ribbon.hidden = true;
+      }
+    }
+
+    const hudStars = root.querySelector('#cb-hud-stars');
+    const botStars = root.querySelector('#cb-bot-stars');
+    const betVal = root.querySelector('#cb-bet-val');
+    if (hudStars) hudStars.textContent = s.stars.toLocaleString('ru-RU');
+    if (botStars) botStars.textContent = s.stars.toLocaleString('ru-RU');
+    if (betVal) betVal.textContent = effBet.toLocaleString('ru-RU');
+
+    const statusEl = root.querySelector('#cb-status-line');
+    if (statusEl) {
+      statusEl.textContent = statusMsg;
+      statusEl.classList.toggle('win', lastWin > 0);
+    }
+
+    const lock = spinning || fsLeft > 0;
+    const tripleBtn = root.querySelector('#cb-triple-btn');
+    if (tripleBtn) {
+      tripleBtn.disabled = lock;
+      tripleBtn.classList.toggle('active', chanceMode === 'triple');
+      const pr = tripleBtn.querySelector('.cb-feat-price-num');
+      const pill = tripleBtn.querySelector('.cb-feat-pill');
+      if (pr) pr.textContent = tripleCost.toLocaleString('ru-RU');
+      if (pill) {
+        pill.textContent = chanceMode === 'triple' ? 'ВКЛ' : 'ВЫКЛ';
+        pill.classList.toggle('on', chanceMode === 'triple');
+      }
+    }
+
+    const doubleBtn = root.querySelector('#cb-double-btn');
+    if (doubleBtn) {
+      doubleBtn.disabled = lock;
+      doubleBtn.classList.toggle('active', chanceMode === 'double');
+      const pr = doubleBtn.querySelector('.cb-dbl-price-num');
+      const tog = doubleBtn.querySelector('.cb-dbl-toggle');
+      const togB = doubleBtn.querySelector('.cb-dbl-toggle b');
+      if (pr) pr.textContent = doubleCost.toLocaleString('ru-RU');
+      if (tog) tog.classList.toggle('on', chanceMode === 'double');
+      if (togB) togB.textContent = chanceMode === 'double' ? 'ВКЛ' : 'ВЫКЛ';
+    }
+
+    const minusBtn = root.querySelector('#cb-bet-minus');
+    const plusBtn = root.querySelector('#cb-bet-plus');
+    if (minusBtn) minusBtn.disabled = lock;
+    if (plusBtn) plusBtn.disabled = lock;
+
+    const spinBtn = root.querySelector('#cb-spin-btn');
+    if (spinBtn) {
+      spinBtn.disabled = spinning;
+      spinBtn.classList.toggle('spinning', spinning);
+    }
+
+    const speedBtn = root.querySelector('#cb-speed-btn');
+    if (speedBtn) {
+      speedBtn.classList.toggle('active', speedLv >= 2);
+      speedBtn.title = `Скорость: ${speedLv}x`;
+      const tag = speedBtn.querySelector('.cb-speed-tag');
+      if (speedLv >= 2) {
+        if (tag) tag.textContent = `${speedLv}x`;
+        else {
+          const em = document.createElement('em');
+          em.className = 'cb-speed-tag';
+          em.textContent = `${speedLv}x`;
+          speedBtn.appendChild(em);
+        }
+      } else if (tag) {
+        tag.remove();
+      }
+    }
+
+    const autoBtn = root.querySelector('#cb-auto-btn');
+    if (autoBtn) {
+      autoBtn.classList.toggle('active', autoSpin);
+      autoBtn.innerHTML = autoSpin
+        ? `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>`
+        : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+             <path d="M21 12a9 9 0 1 1-2.6-6.36"/>
+             <path d="M21 4v5h-5"/>
+             <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/>
+           </svg>`;
+    }
+
+    const soundBtn = root.querySelector('#cb-sound-btn');
+    if (soundBtn) {
+      soundBtn.classList.toggle('off', !soundOn);
+      soundBtn.innerHTML = soundOn
+        ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+             <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+             <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+           </svg>`
+        : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+             <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+             <path d="m22 9-6 6"/><path d="m16 9 6 6"/>
+           </svg>`;
+    }
+  };
+
+  let runSpinRef = () => {};
+
+  const renderSettingsModal = () => {
+    const slot = root.querySelector('#cb-settings-slot');
+    if (!slot) return;
+    if (!settingsOpen) {
+      slot.innerHTML = '';
+      return;
+    }
+    const bonusCost = bet * 35;
+    slot.innerHTML = `
+      <div class="cb-settings-backdrop" id="cb-settings-backdrop">
+        <div class="cb-settings-card">
+          <div class="cb-settings-head">
+            <strong>Леденцовый Бум</strong>
+            <button type="button" class="cb-settings-close" id="cb-settings-close">✕</button>
+          </div>
+          <button type="button" class="cb-buy-bonus-btn" id="cb-buy-bonus-btn" ${spinning || fsLeft > 0 ? 'disabled' : ''}>
+            ${symImg('lollipop', 'Bonus', 'cb-bb-img')}
+            <div>
+              <strong>Купить бонус (10 фриспинов)</strong>
+              <span>${bonusCost.toLocaleString('ru-RU')} ★</span>
+            </div>
+          </button>
+          <div class="cb-settings-info">
+            <div><b>Правила:</b> 8+ одинаковых символов в любом месте дают каскадный выигрыш.</div>
+            <div><b>Бонус:</b> 4+ леденца запускают 10 бесплатных вращений с накопительными бомбами 2x–500x.</div>
+            <div><b>Provably Fair:</b> <button type="button" class="cb-fair-link" id="cb-fair-btn">#${fairHash}</button></div>
+          </div>
+        </div>
+      </div>
+    `;
+    const closeSettings = () => {
+      settingsOpen = false;
+      renderSettingsModal();
+    };
+    slot.querySelector('#cb-settings-close').onclick = closeSettings;
+    slot.querySelector('#cb-settings-backdrop').onclick = (e) => {
+      if (e.target.id === 'cb-settings-backdrop') closeSettings();
+    };
+    slot.querySelector('#cb-buy-bonus-btn').onclick = () => {
+      closeSettings();
+      runSpinRef(true);
+    };
+    slot.querySelector('#cb-fair-btn').onclick = () => {
+      closeSettings();
+      openFairModal('Леденцовый Бум', 'storm', { dataset: { hash: fairHash } });
+    };
+  };
+
+  const mountShell = () => {
+    const s = getState();
+    const effBet = getEffBet();
+    const doubleCost = Math.round(bet * 1.25);
+    const tripleCost = Math.round(bet * 1.8);
     const userAvatar = s.user.photoUrl
       ? `<img src="${escapeHtml(s.user.photoUrl)}" alt="${escapeHtml(s.user.name)}" />`
       : escapeHtml(s.user.initials || 'GM');
     const xpPct = Math.max(8, Math.min(100, Number(s.xp) || 0));
 
     root.innerHTML = `
-      <div class="cb-fullscreen ${fsLeft > 0 ? 'freespins' : ''}">
+      <div class="cb-fullscreen">
         <div class="cb-corner-nav">
           <button type="button" class="cb-icon-circle" id="cb-back-btn" aria-label="Назад">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -783,107 +1267,60 @@ function mountStorm(root, onBack) {
         <div class="cb-center-col">
           <div class="cb-logo-wrap">
             ${logoMarkup()}
-            ${
-              fsLeft > 0
-                ? `<div class="cb-fs-ribbon">ФРИСПИНЫ ${fsLeft}/${fsTotal} • ×${Math.max(1, fsMult)}</div>`
-                : ''
-            }
+            <div class="cb-fs-ribbon" id="cb-fs-ribbon" hidden></div>
           </div>
 
-          <div class="cb-grid-frame">
-            <div class="cb-grid-6x5">
-              ${board
-                .map((cell, idx) => {
-                  const col = idx % 6;
-                  const row = Math.floor(idx / 6);
-                  const isHit = highlightedSet.has(idx);
-                  const isDrop = newDropSet.has(idx);
-                  const isBombFlash = explodingBombs.has(idx);
-                  const delayStyle = isDrop ? `style="animation-delay:${col * 28 + row * 12}ms"` : '';
-                  if (cell.kind === 'bomb') {
-                    return `
-                      <div class="cb-cell bomb ${isHit ? 'hit-pop' : ''} ${isDrop ? 'tumble-in' : ''} ${isBombFlash ? 'bomb-boom' : ''}" ${delayStyle}>
-                        ${symImg('bomb', `${cell.mult}x`, 'cb-sym-img cb-sym-bomb')}
-                        <span class="cb-bomb-txt">${cell.mult}x</span>
-                      </div>
-                    `;
-                  }
-                  if (cell.kind === 'scatter') {
-                    return `
-                      <div class="cb-cell scatter ${isHit ? 'hit-pop' : ''} ${isDrop ? 'tumble-in' : ''}" ${delayStyle}>
-                        ${symImg('lollipop', 'BONUS', 'cb-sym-img cb-sym-scatter')}
-                        <span class="cb-scatter-txt">BONUS</span>
-                      </div>
-                    `;
-                  }
-                  const symMeta = SYMBOLS.find((x) => x.id === cell.id);
-                  return `
-                    <div class="cb-cell ${isHit ? 'hit-pop' : ''} ${isDrop ? 'tumble-in' : ''}" ${delayStyle}>
-                      ${symImg(symMeta ? cell.id : 'apple', symMeta ? symMeta.label : '')}
-                    </div>
-                  `;
-                })
-                .join('')}
-            </div>
-            ${chainPopup ? `<div class="cb-float-popup">${escapeHtml(chainPopup)}</div>` : ''}
+          <div class="cb-grid-frame" id="cb-grid-frame">
+            <div class="cb-grid-6x5" id="cb-grid-6x5"></div>
+            <canvas id="cb-fx-canvas" class="cb-fx-canvas" aria-hidden="true"></canvas>
+            <div class="cb-popup-layer" id="cb-popup-layer" aria-hidden="true"></div>
           </div>
 
           <div class="cb-feature-row">
-            <button type="button" class="cb-triple-btn ${chanceMode === 'triple' ? 'active' : ''}" id="cb-triple-btn" ${spinning || fsLeft > 0 ? 'disabled' : ''}>
+            <button type="button" class="cb-triple-btn" id="cb-triple-btn">
               <span class="cb-feat-title">ТРОЙНОЙ<br>ШАНС</span>
-              <span class="cb-feat-price">${tripleCost.toLocaleString('ru-RU')} ${tgStarSvg(14, 'cbtr')}</span>
-              <span class="cb-feat-pill ${chanceMode === 'triple' ? 'on' : ''}">${chanceMode === 'triple' ? 'ВКЛ' : 'ВЫКЛ'}</span>
+              <span class="cb-feat-price"><span class="cb-feat-price-num">${tripleCost.toLocaleString('ru-RU')}</span> ${tgStarSvg(14, 'cbtr')}</span>
+              <span class="cb-feat-pill">ВЫКЛ</span>
             </button>
 
-            <button type="button" class="cb-double-btn ${chanceMode === 'double' ? 'active' : ''}" id="cb-double-btn" ${spinning || fsLeft > 0 ? 'disabled' : ''}>
+            <button type="button" class="cb-double-btn" id="cb-double-btn">
               <div class="cb-dbl-top">
                 <span>СТАВКА</span>
-                <span class="cb-dbl-price">${doubleCost.toLocaleString('ru-RU')} ${tgStarSvg(13, 'cbdb')}</span>
+                <span class="cb-dbl-price"><span class="cb-dbl-price-num">${doubleCost.toLocaleString('ru-RU')}</span> ${tgStarSvg(13, 'cbdb')}</span>
               </div>
               <span class="cb-dbl-title">ДВОЙНОЙ ШАНС<br>НА БОНУС</span>
-              <span class="cb-dbl-toggle ${chanceMode === 'double' ? 'on' : ''}">
+              <span class="cb-dbl-toggle">
                 <i class="cb-dbl-dot"></i>
-                <b>${chanceMode === 'double' ? 'ВКЛ' : 'ВЫКЛ'}</b>
+                <b>ВЫКЛ</b>
               </span>
             </button>
           </div>
 
-          <div class="cb-status-line ${lastWin > 0 ? 'win' : ''}">${escapeHtml(statusMsg)}</div>
+          <div class="cb-status-line" id="cb-status-line">${escapeHtml(lastStatusMsg)}</div>
 
           <div class="cb-controls-row">
-            <button type="button" class="cb-ctrl-circle cb-turbo-btn ${speedLv >= 2 ? 'active' : ''}" id="cb-speed-btn" title="Скорость: ${speedLv}x">
+            <button type="button" class="cb-ctrl-circle cb-turbo-btn" id="cb-speed-btn" title="Скорость: 1x">
               <svg viewBox="0 0 24 24" fill="currentColor">
                 <path d="M5 6.5L12.5 12 5 17.5V6.5zm7.5 0L20 12l-7.5 5.5V6.5z"/>
               </svg>
-              ${speedLv === 3 ? '<em class="cb-speed-tag">3x</em>' : speedLv === 2 ? '<em class="cb-speed-tag">2x</em>' : ''}
             </button>
 
-            <button type="button" class="cb-ctrl-circle" id="cb-bet-minus" ${spinning || fsLeft > 0 ? 'disabled' : ''} aria-label="Уменьшить ставку">
+            <button type="button" class="cb-ctrl-circle" id="cb-bet-minus" aria-label="Уменьшить ставку">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M6 12h12"/></svg>
             </button>
 
-            <button type="button" class="cb-spin-btn ${spinning ? 'spinning' : ''}" id="cb-spin-btn" ${spinning ? 'disabled' : ''} aria-label="Крутить">
+            <button type="button" class="cb-spin-btn" id="cb-spin-btn" aria-label="Крутить">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/>
                 <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>
               </svg>
             </button>
 
-            <button type="button" class="cb-ctrl-circle" id="cb-bet-plus" ${spinning || fsLeft > 0 ? 'disabled' : ''} aria-label="Увеличить ставку">
+            <button type="button" class="cb-ctrl-circle" id="cb-bet-plus" aria-label="Увеличить ставку">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M12 6v12"/><path d="M6 12h12"/></svg>
             </button>
 
-            <button type="button" class="cb-ctrl-circle cb-auto-btn ${autoSpin ? 'active' : ''}" id="cb-auto-btn" title="Автоспин">
-              ${
-                autoSpin
-                  ? `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>`
-                  : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                       <path d="M21 12a9 9 0 1 1-2.6-6.36"/>
-                       <path d="M21 4v5h-5"/>
-                       <polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/>
-                     </svg>`
-              }
-            </button>
+            <button type="button" class="cb-ctrl-circle cb-auto-btn" id="cb-auto-btn" title="Автоспин"></button>
           </div>
 
           <div class="cb-bottom-meta">
@@ -903,65 +1340,26 @@ function mountStorm(root, onBack) {
             </div>
 
             <div class="cb-meta-side right">
-              <button type="button" class="cb-meta-icon ${soundOn ? '' : 'off'}" id="cb-sound-btn" aria-label="Звук">
-                ${
-                  soundOn
-                    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                         <path d="M11 5L6 9H2v6h4l5 4V5z"/>
-                         <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                         <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-                       </svg>`
-                    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                         <path d="M11 5L6 9H2v6h4l5 4V5z"/>
-                         <path d="m22 9-6 6"/><path d="m16 9 6 6"/>
-                       </svg>`
-                }
-              </button>
+              <button type="button" class="cb-meta-icon" id="cb-sound-btn" aria-label="Звук"></button>
               <div class="cb-meta-stat">
                 <span>СТАВКА ${tgStarSvg(13, 'cbbet')}</span>
-                <strong>${effBet.toLocaleString('ru-RU')}</strong>
+                <strong id="cb-bet-val">${effBet.toLocaleString('ru-RU')}</strong>
               </div>
             </div>
           </div>
         </div>
 
-        ${
-          settingsOpen
-            ? `
-          <div class="cb-settings-backdrop" id="cb-settings-backdrop">
-            <div class="cb-settings-card">
-              <div class="cb-settings-head">
-                <strong>Леденцовый Бум</strong>
-                <button type="button" class="cb-settings-close" id="cb-settings-close">✕</button>
-              </div>
-              <button type="button" class="cb-buy-bonus-btn" id="cb-buy-bonus-btn" ${spinning || fsLeft > 0 ? 'disabled' : ''}>
-                ${symImg('lollipop', 'Bonus', 'cb-bb-img')}
-                <div>
-                  <strong>Купить бонус (10 фриспинов)</strong>
-                  <span>${bonusCost.toLocaleString('ru-RU')} ★</span>
-                </div>
-              </button>
-              <div class="cb-settings-info">
-                <div><b>Правила:</b> 8+ одинаковых символов в любом месте дают каскадный выигрыш.</div>
-                <div><b>Бонус:</b> 4+ леденца запускают 10 бесплатных вращений с накопительными бомбами 2x–500x.</div>
-                <div><b>Provably Fair:</b> <button type="button" class="cb-fair-link" id="cb-fair-btn">#${fairHash}</button></div>
-              </div>
-            </div>
-          </div>
-        `
-            : ''
-        }
+        <div id="cb-settings-slot"></div>
+        <canvas id="cb-celeb-canvas" class="cb-celeb-canvas" aria-hidden="true"></canvas>
+        <div class="cb-celebration-layer" id="cb-celebration-layer"></div>
       </div>
     `;
 
-    root.querySelector('#cb-back-btn').onclick = () => {
-      playSound('click');
-      onBack();
-    };
-    root.querySelector('#cb-close-btn').onclick = () => {
-      playSound('click');
-      onBack();
-    };
+    renderGridCells('static');
+    syncControls(lastStatusMsg);
+
+    root.querySelector('#cb-back-btn').onclick = () => { playSound('click'); onBack(); };
+    root.querySelector('#cb-close-btn').onclick = () => { playSound('click'); onBack(); };
     root.querySelector('#cb-topup-btn').onclick = () => {
       playSound('click');
       document.getElementById('top-deposit-btn')?.click();
@@ -971,79 +1369,60 @@ function mountStorm(root, onBack) {
       betIdx = Math.max(0, betIdx - 1);
       bet = BET_STEPS[betIdx];
       playSound('click');
-      render();
+      syncControls();
     };
     root.querySelector('#cb-bet-plus').onclick = () => {
       if (spinning || fsLeft > 0) return;
       betIdx = Math.min(BET_STEPS.length - 1, betIdx + 1);
       bet = BET_STEPS[betIdx];
       playSound('click');
-      render();
+      syncControls();
     };
     root.querySelector('#cb-triple-btn').onclick = () => {
       if (spinning || fsLeft > 0) return;
       chanceMode = chanceMode === 'triple' ? 'none' : 'triple';
       playSound('click');
-      render();
+      syncControls();
     };
     root.querySelector('#cb-double-btn').onclick = () => {
       if (spinning || fsLeft > 0) return;
       chanceMode = chanceMode === 'double' ? 'none' : 'double';
       playSound('click');
-      render();
+      syncControls();
     };
     root.querySelector('#cb-speed-btn').onclick = () => {
       speedLv = (speedLv % 3) + 1;
       playSound('click');
-      render();
+      syncControls();
     };
     root.querySelector('#cb-auto-btn').onclick = () => {
       autoSpin = !autoSpin;
       playSound('click');
-      render();
+      syncControls();
       if (autoSpin && !spinning) runSpinRef(false);
     };
     root.querySelector('#cb-sound-btn').onclick = () => {
       toggleSound();
       haptic('light');
-      render();
+      syncControls();
     };
     root.querySelector('#cb-settings-btn').onclick = () => {
       playSound('click');
       settingsOpen = !settingsOpen;
-      render();
+      renderSettingsModal();
     };
     root.querySelector('#cb-spin-btn').onclick = () => runSpinRef(false);
-
-    if (settingsOpen) {
-      const closeSettings = () => {
-        settingsOpen = false;
-        render();
-      };
-      root.querySelector('#cb-settings-close').onclick = closeSettings;
-      root.querySelector('#cb-settings-backdrop').onclick = (e) => {
-        if (e.target.id === 'cb-settings-backdrop') closeSettings();
-      };
-      root.querySelector('#cb-buy-bonus-btn').onclick = () => {
-        settingsOpen = false;
-        runSpinRef(true);
-      };
-      root.querySelector('#cb-fair-btn').onclick = () => {
-        settingsOpen = false;
-        openFairModal('Леденцовый Бум', 'storm', { dataset: { hash: fairHash } });
-      };
-    }
   };
 
   runSpinRef = (isBonusBuy = false) => {
-    if (spinning) return;
+    if (spinning || unmounted) return;
     const inFs = fsLeft > 0;
     const stake = inFs ? 0 : isBonusBuy ? bet * 35 : getEffBet();
     if (!inFs) {
       const res = placeBet(stake, isBonusBuy ? 'Леденцовый Бум (Бонус)' : 'Леденцовый Бум');
       if (!res.ok) {
         autoSpin = false;
-        render();
+        syncControls();
         return;
       }
       fsTotalWin = 0;
@@ -1054,145 +1433,302 @@ function mountStorm(root, onBack) {
 
     spinning = true;
     lastWin = 0;
-    chainPopup = '';
-    highlightedSet.clear();
-    explodingBombs.clear();
-    initBoard(true);
-
-    if (isBonusBuy) {
-      [1, 10, 17, 25].forEach((i) => {
-        board[i] = { kind: 'scatter' };
-      });
-    }
-
-    playSound('tick');
-    render(inFs ? `ФРИСПИН ${fsTotal - fsLeft} / ${fsTotal}` : 'КРУТИМ...');
-
-    const stepMs = speedLv === 3 ? 210 : speedLv === 2 ? 360 : 560;
-    let chainRawWin = 0;
+    clearPopups();
     const roundBetForRecord = inFs ? bet : stake;
+    const spd = speedLv === 3 ? 0.42 : speedLv === 2 ? 0.68 : 1;
 
-    const finishRound = () => {
-      let bombSum = 0;
-      const bombIdxs = [];
-      board.forEach((c, idx) => {
-        if (c.kind === 'bomb') {
-          bombSum += c.mult;
-          bombIdxs.push(idx);
+    syncControls(inFs ? `ФРИСПИН ${fsTotal - fsLeft} / ${fsTotal}` : 'КРУТИМ...');
+    playSound('whoosh', { rate: speedLv === 3 ? 1.4 : 1.12, vol: 0.22 });
+
+    // Phase 1: staggered column fall-out of existing symbols
+    root.querySelectorAll('.cb-cell').forEach((el) => {
+      const idx = Number(el.dataset.idx) || 0;
+      const col = idx % 6;
+      const row = Math.floor(idx / 6);
+      el.classList.remove('cb-drop-in', 'cb-gravity-fall', 'hit-pop', 'cb-explode', 'bomb-boom', 'scatter-hit');
+      el.style.animationDelay = `${Math.round((col * 28 + (4 - row) * 14) * spd)}ms`;
+      el.style.setProperty('--cb-out-dur', `${Math.round(210 * spd)}ms`);
+      el.classList.add('cb-fall-out');
+    });
+
+    const outWait = Math.round(260 * spd);
+    schedule(() => {
+      // Phase 2: roll new board & staggered drop-in with bounce
+      board = Array.from({ length: 30 }, () => rollCell(inFs));
+      if (isBonusBuy) {
+        [1, 10, 17, 25].forEach((i) => {
+          board[i] = { kind: 'scatter' };
+        });
+      }
+      renderGridCells('drop-in');
+
+      // Soft column landing ticks
+      for (let col = 0; col < 6; col++) {
+        schedule(() => {
+          playSound('tick', { rate: 1.05 + col * 0.055, vol: 0.14 });
+        }, Math.round((150 + col * 44) * spd));
+      }
+
+      let chainRawWin = 0;
+      let cascadeStep = 0;
+
+      const continueAfterRound = (triggeredFsNow, finalWin) => {
+        spinning = false;
+        lastWin = finalWin;
+        if (inFs || triggeredFsNow) fsTotalWin += finalWin;
+
+        if (finalWin > 0) {
+          recordBetResult(
+            'Леденцовый Бум',
+            inFs ? 0 : roundBetForRecord,
+            finalWin,
+            Number((finalWin / Math.max(1, bet)).toFixed(2))
+          );
+          haptic('success');
+        } else if (!inFs) {
+          recordBetResult('Леденцовый Бум', roundBetForRecord, 0, 0);
         }
-      });
 
-      const scatterCount = board.filter((c) => c.kind === 'scatter').length;
-      let finalWin = chainRawWin;
+        const nextSpin = () => {
+          syncControls(
+            triggeredFsNow
+              ? `БОНУС! ${fsLeft} ФРИСПИНОВ!`
+              : finalWin > 0
+              ? `ВЫИГРЫШ +${finalWin.toLocaleString('ru-RU')} ★!`
+              : 'ДЕЛАЙТЕ ВАШИ СТАВКИ!'
+          );
+          if (fsLeft > 0) {
+            schedule(() => runSpinRef(false), Math.round(480 * spd));
+          } else if (autoSpin) {
+            schedule(() => runSpinRef(false), Math.round(520 * spd));
+          }
+        };
 
-      if (chainRawWin > 0 && bombSum > 0) {
-        explodingBombs = new Set(bombIdxs);
-        if (inFs || fsLeft > 0) {
-          fsMult += bombSum;
-          finalWin = chainRawWin * fsMult;
+        const showNextOverlay = () => {
+          // Bonus summary when last free spin ends
+          if (inFs && fsLeft === 0) {
+            const totalSummary = fsTotalWin;
+            fsTotal = 0;
+            fsMult = 0;
+            playSound('bigwin');
+            showCelebrationOverlay({
+              kicker: 'БОНУС ЗАВЕРШЁН',
+              title: 'ИТОГ ФРИСПИНОВ',
+              amount: totalSummary,
+              theme: 'summary',
+              autoMs: 2600,
+              onDone: nextSpin
+            });
+            return;
+          }
+          // Bonus intro on 4+ scatters
+          if (triggeredFsNow) {
+            playSound('bell');
+            showCelebrationOverlay({
+              kicker: inFs ? 'ДОП. ФРИСПИНЫ' : '4+ ЛЕДЕНЦА',
+              title: inFs ? '+5 ФРИСПИНОВ!' : '10 ФРИСПИНОВ!',
+              amount: 0,
+              theme: 'bonus',
+              autoMs: 1700,
+              onDone: nextSpin
+            });
+            return;
+          }
+          nextSpin();
+        };
+
+        // Big / Mega / Epic Win celebration banner
+        if (finalWin >= bet * 10) {
+          const tier = finalWin >= bet * 40 ? 'EPIC WIN!' : finalWin >= bet * 20 ? 'MEGA WIN!' : 'BIG WIN!';
+          playSound('bigwin');
+          showCelebrationOverlay({
+            kicker: `${(finalWin / Math.max(1, bet)).toFixed(1)}× СТАВКИ`,
+            title: tier,
+            amount: finalWin,
+            theme: 'win',
+            autoMs: 2300,
+            onDone: showNextOverlay
+          });
         } else {
-          finalWin = chainRawWin * bombSum;
+          if (finalWin > 0) {
+            playSound(finalWin >= bet * 4 ? 'bigwin' : 'win');
+            if (!inFs) showToast(`Леденцовый Бум: +${finalWin.toLocaleString('ru-RU')} ★!`);
+          }
+          showNextOverlay();
         }
-        playSound('zap');
-        chainPopup = `${chainRawWin} ★ × ${inFs || fsLeft > 0 ? fsMult : bombSum}x!`;
-      } else if (inFs && chainRawWin > 0 && fsMult > 1) {
-        finalWin = chainRawWin * fsMult;
-        chainPopup = `${chainRawWin} ★ × ${fsMult}x`;
-      }
+      };
 
-      let triggeredFsNow = false;
-      if (scatterCount >= 4) {
-        const added = inFs ? 5 : 10;
-        fsLeft += added;
-        fsTotal = Math.max(fsTotal, fsLeft);
-        triggeredFsNow = true;
-        playSound('bell');
-        showToast(inFs ? `+${added} доп. фриспинов!` : 'БОНУС! 10 бесплатных вращений!');
-      }
-
-      spinning = false;
-      lastWin = finalWin;
-      if (inFs || triggeredFsNow) fsTotalWin += finalWin;
-
-      if (finalWin > 0) {
-        recordBetResult(
-          'Леденцовый Бум',
-          inFs ? 0 : roundBetForRecord,
-          finalWin,
-          Number((finalWin / Math.max(1, bet)).toFixed(2))
-        );
-        playSound(finalWin >= bet * 4 ? 'bigwin' : 'win');
-        haptic('success');
-        if (!inFs) showToast(`Леденцовый Бум: +${finalWin.toLocaleString('ru-RU')} ★!`);
-      } else if (!inFs) {
-        recordBetResult('Леденцовый Бум', roundBetForRecord, 0, 0);
-      }
-
-      if (inFs && fsLeft === 0) {
-        showToast(`Бонус завершён! Итог: +${fsTotalWin.toLocaleString('ru-RU')} ★`);
-        fsTotal = 0;
-        fsMult = 0;
-      }
-
-      render(
-        triggeredFsNow
-          ? 'БОНУС! 10 ФРИСПИНОВ!'
-          : finalWin > 0
-          ? `ВЫИГРЫШ +${finalWin.toLocaleString('ru-RU')} ★!`
-          : 'ДЕЛАЙТЕ ВАШИ СТАВКИ!'
-      );
-
-      if (fsLeft > 0) {
-        const id = setTimeout(() => runSpinRef(false), speedLv === 3 ? 420 : 820);
-        timers.push(id);
-      } else if (autoSpin) {
-        const id = setTimeout(() => runSpinRef(false), speedLv === 3 ? 340 : 720);
-        timers.push(id);
-      }
-    };
-
-    const resolveCascade = () => {
-      newDropSet.clear();
-      const counts = {};
-      board.forEach((c, idx) => {
-        if (c.kind === 'sym') {
-          if (!counts[c.id]) counts[c.id] = [];
-          counts[c.id].push(idx);
+      const finishRound = () => {
+        let bombSum = 0;
+        const bombIdxs = [];
+        board.forEach((c, idx) => {
+          if (c.kind === 'bomb') {
+            bombSum += c.mult;
+            bombIdxs.push(idx);
+          }
+        });
+        const scatterIdxs = [];
+        board.forEach((c, idx) => {
+          if (c.kind === 'scatter') scatterIdxs.push(idx);
+        });
+        const triggeredFsNow = scatterIdxs.length >= 4;
+        if (triggeredFsNow) {
+          const added = inFs ? 5 : 10;
+          fsLeft += added;
+          fsTotal = Math.max(fsTotal, fsLeft);
         }
-      });
-      const winGroups = Object.entries(counts).filter(([, idxs]) => idxs.length >= 8);
-      if (winGroups.length === 0) {
-        finishRound();
-        return;
-      }
 
-      highlightedSet = new Set();
-      let stepWin = 0;
-      winGroups.forEach(([symId, idxs]) => {
-        idxs.forEach((i) => highlightedSet.add(i));
-        const symObj = SYMBOLS.find((s) => s.id === symId) || SYMBOLS[0];
-        stepWin += Math.max(2, Math.round(bet * symObj.base * (idxs.length - 6) * 0.65));
-      });
+        const handleScatterAndFinish = (finalWin) => {
+          if (triggeredFsNow) {
+            scatterIdxs.forEach((idx) => {
+              root.querySelector(`.cb-cell[data-idx="${idx}"]`)?.classList.add('scatter-hit');
+              spawnCellBurst(idx, '#F472B6', 10);
+            });
+            playSound('bell');
+            syncControls(inFs ? '+5 ДОП. ФРИСПИНОВ!' : 'БОНУС! 10 ФРИСПИНОВ!');
+            schedule(() => continueAfterRound(true, finalWin), Math.round(780 * spd));
+          } else {
+            continueAfterRound(false, finalWin);
+          }
+        };
 
-      chainRawWin += stepWin;
-      lastWin = chainRawWin;
-      chainPopup = `+${stepWin} ★`;
-      playSound('gem');
-      render(`КАСКАД +${stepWin} ★!`);
+        // Flying Multiplier Bombs animation!
+        if (chainRawWin > 0 && bombSum > 0) {
+          const effMult = inFs || fsLeft > 0 ? fsMult + bombSum : bombSum;
+          if (inFs || fsLeft > 0) fsMult = effMult;
+          const finalWin = chainRawWin * effMult;
+          const frame = root.querySelector('#cb-grid-frame');
+          const popupLayer = root.querySelector('#cb-popup-layer');
+          const fRect = frame?.getBoundingClientRect();
+          const cx = fRect ? fRect.width / 2 : 200;
+          const cy = fRect ? fRect.height / 2 : 170;
 
-      const id = setTimeout(() => {
-        applyColumnGravity(highlightedSet);
-        highlightedSet.clear();
-        playSound('tick');
-        render('ПАДЕНИЕ...');
-        const nextId = setTimeout(resolveCascade, stepMs);
-        timers.push(nextId);
-      }, stepMs);
-      timers.push(id);
-    };
+          syncControls(`БОМБЫ ×${effMult}!`);
+          playSound('bomb', { vol: 0.48 });
+          triggerShake(true);
 
-    const startId = setTimeout(resolveCascade, speedLv === 3 ? 250 : 480);
-    timers.push(startId);
+          bombIdxs.forEach((idx, bi) => {
+            const cellEl = root.querySelector(`.cb-cell[data-idx="${idx}"]`);
+            if (!cellEl) return;
+            cellEl.classList.add('bomb-boom');
+            spawnCellBurst(idx, '#FDE047', 16);
+            if (fRect && popupLayer) {
+              const cRect = cellEl.getBoundingClientRect();
+              const sx = cRect.left - fRect.left + cRect.width / 2;
+              const sy = cRect.top - fRect.top + cRect.height / 2;
+              const fly = document.createElement('div');
+              fly.className = 'cb-fly-mult';
+              fly.textContent = `${board[idx].mult}x`;
+              fly.style.left = `${sx}px`;
+              fly.style.top = `${sy}px`;
+              fly.style.setProperty('--tx', `${Math.round(cx - sx)}px`);
+              fly.style.setProperty('--ty', `${Math.round(cy - sy)}px`);
+              fly.style.animationDelay = `${bi * 95}ms`;
+              popupLayer.appendChild(fly);
+              schedule(() => fly.remove(), 820 + bi * 95);
+            }
+          });
+
+          schedule(() => {
+            playSound('zap', { rate: 1.25 });
+            triggerShake(false);
+            clearPopups();
+            showFloatingBadge(`${chainRawWin} ★ × ${effMult}x = +${finalWin}!`);
+          }, Math.round(520 * spd));
+
+          schedule(() => handleScatterAndFinish(finalWin), Math.round(1250 * spd));
+          return;
+        }
+
+        let finalWin = chainRawWin;
+        if (inFs && chainRawWin > 0 && fsMult > 1) {
+          finalWin = chainRawWin * fsMult;
+          clearPopups();
+          showFloatingBadge(`${chainRawWin} ★ × ${fsMult}x`);
+        }
+        handleScatterAndFinish(finalWin);
+      };
+
+      const resolveCascade = () => {
+        const counts = {};
+        board.forEach((c, idx) => {
+          if (c.kind === 'sym') {
+            if (!counts[c.id]) counts[c.id] = [];
+            counts[c.id].push(idx);
+          }
+        });
+        const winGroups = Object.entries(counts).filter(([, idxs]) => idxs.length >= 8);
+        if (winGroups.length === 0) {
+          finishRound();
+          return;
+        }
+
+        cascadeStep += 1;
+        const removeSet = new Set();
+        let stepWin = 0;
+        const frame = root.querySelector('#cb-grid-frame');
+        const fRect = frame?.getBoundingClientRect();
+
+        winGroups.forEach(([symId, idxs]) => {
+          const symObj = SYMBOLS.find((s) => s.id === symId) || SYMBOLS[0];
+          const groupWin = Math.max(2, Math.round(bet * symObj.base * (idxs.length - 6) * 0.65));
+          stepWin += groupWin;
+          let sumX = 0;
+          let sumY = 0;
+          let n = 0;
+          idxs.forEach((i) => {
+            removeSet.add(i);
+            const cellEl = root.querySelector(`.cb-cell[data-idx="${i}"]`);
+            if (cellEl) {
+              cellEl.classList.add('hit-pop');
+              if (fRect) {
+                const r = cellEl.getBoundingClientRect();
+                sumX += r.left - fRect.left + r.width / 2;
+                sumY += r.top - fRect.top + r.height / 2;
+                n += 1;
+              }
+            }
+          });
+          if (n > 0) {
+            showFloatingBadge(`+${groupWin} ★`, Math.round(sumX / n), Math.round(sumY / n), 'cb-cluster-win');
+          }
+        });
+
+        chainRawWin += stepWin;
+        lastWin = chainRawWin;
+        playSound('gem', { rate: Math.min(1.58, 1.0 + (cascadeStep - 1) * 0.11), vol: 0.45 });
+        syncControls(cascadeStep >= 2 ? `КАСКАД ×${cascadeStep}! +${stepWin} ★` : `ВЫИГРЫШ +${stepWin} ★!`);
+        if (cascadeStep >= 2) {
+          showFloatingBadge(`КАСКАД ×${cascadeStep}`, fRect ? Math.round(fRect.width / 2) : 200, 26, 'cb-combo-pill');
+        }
+
+        // Beat 1: highlight & pulse winning symbols -> Beat 2: shatter burst!
+        schedule(() => {
+          triggerShake(removeSet.size >= 11);
+          playSound('pop', { rate: Math.min(1.6, 1.15 + cascadeStep * 0.08), vol: 0.36 });
+          removeSet.forEach((i) => {
+            const symMeta = SYMBOLS.find((s) => s.id === board[i]?.id);
+            const cellEl = root.querySelector(`.cb-cell[data-idx="${i}"]`);
+            if (cellEl) {
+              cellEl.classList.remove('hit-pop');
+              cellEl.classList.add('cb-explode');
+            }
+            spawnCellBurst(i, symMeta?.color || '#FDE047', 11);
+          });
+
+          // Beat 3: true column gravity drop
+          schedule(() => {
+            const fallMap = applyColumnGravity(removeSet);
+            renderGridCells('gravity', fallMap);
+            playSound('tick', { rate: 1.15, vol: 0.16 });
+            syncControls('ПАДЕНИЕ...');
+            schedule(resolveCascade, Math.round(440 * spd));
+          }, Math.round(230 * spd));
+        }, Math.round(420 * spd));
+      };
+
+      schedule(resolveCascade, Math.round(520 * spd));
+    }, outWait);
   };
 
   const unsubscribe = subscribe((s) => {
@@ -1202,10 +1738,14 @@ function mountStorm(root, onBack) {
     if (botStars) botStars.textContent = s.stars.toLocaleString('ru-RU');
   });
 
-  render();
+  mountShell();
   return () => {
+    unmounted = true;
     autoSpin = false;
-    timers.forEach(clearTimeout);
+    clearAllTimers();
+    if (fxRafId) { cancelAnimationFrame(fxRafId); fxRafId = null; }
+    if (ceRafId) { cancelAnimationFrame(ceRafId); ceRafId = null; }
+    if (countUpRaf) { cancelAnimationFrame(countUpRaf); countUpRaf = null; }
     unsubscribe();
     document.body.classList.remove('candy-boom-open');
   };
@@ -1711,13 +2251,6 @@ function mountRocket(root, onBack) {
     const dt = Math.min(0.05, (now - lastTs) / 1000);
     lastTs = now;
 
-    if (hitstopTimer > 0) {
-      hitstopTimer = Math.max(0, hitstopTimer - dt);
-      drawOctagon(now, 0);
-      rafId = requestAnimationFrame(loop);
-      return;
-    }
-
     if (phase === 'waiting') {
       countdown -= dt;
       if (countdown <= 0) {
@@ -1825,6 +2358,10 @@ function mountRocket(root, onBack) {
   rafId = requestAnimationFrame(loop);
   return () => {
     stopRaf();
+    if (phase === 'waiting' && myActiveBet > 0) {
+      addStars(myActiveBet, 'Ракетка (возврат ставки)');
+      myActiveBet = 0;
+    }
     if (queuedBet > 0) {
       addStars(queuedBet, 'Ракетка (возврат очереди)');
       queuedBet = 0;
@@ -1842,6 +2379,7 @@ function mountMines(root, onBack) {
   let turbo = false;
   let bombs = new Set();
   let revealed = new Set();
+  let lastOpenedIdx = -1;
   let gameOver = false;
 
   const calcMult = (opened = revealed.size) => {
@@ -1910,18 +2448,19 @@ function mountMines(root, onBack) {
             <button type="button" class="mini-icon-btn ${turbo ? 'active' : ''}" id="mines-turbo-btn" title="Турбо">⚡</button>
             <span class="muted">След.: <strong class="text-lime">${calcMult(revealed.size + 1)}×</strong></span>
           </div>
-          <div class="mines-grid-rubup">
+          <div class="mines-grid-rubup ${turbo ? 'turbo' : ''}">
             ${Array.from({ length: 25 })
               .map((_, idx) => {
                 const isOpen = revealed.has(idx);
                 const isBomb = bombs.has(idx);
+                const isFresh = idx === lastOpenedIdx;
                 let cls = 'mine-cell-rubup';
                 let inner = '';
                 if (isOpen && !isBomb) {
-                  cls += ' safe flip-in';
+                  cls += isFresh ? ' safe flip-in' : ' safe';
                   inner = UI_ICONS.diamond;
                 } else if (isOpen && isBomb) {
-                  cls += ' boom flip-in';
+                  cls += isFresh ? ' boom flip-in' : ' boom';
                   inner = UI_ICONS.bomb;
                 } else if (gameOver && isBomb) {
                   cls += ' boom dimmed';
@@ -1943,6 +2482,8 @@ function mountMines(root, onBack) {
     if (betIn) {
       betIn.oninput = () => {
         bet = Math.max(1, Math.floor(Number(betIn.value) || 1));
+        const stBtn = root.querySelector('#mines-start');
+        if (stBtn && !playing) stBtn.textContent = `Начать игру (${bet} ★)`;
       };
     }
     root.querySelector('.m-half').onclick = () => {
@@ -1989,6 +2530,7 @@ function mountMines(root, onBack) {
     const openCell = (idx) => {
       if (!playing || revealed.has(idx)) return;
       revealed.add(idx);
+      lastOpenedIdx = idx;
       if (bombs.has(idx)) {
         playing = false;
         gameOver = true;
@@ -2019,6 +2561,7 @@ function mountMines(root, onBack) {
         bombs = new Set();
         while (bombs.size < minesCount) bombs.add(Math.floor(Math.random() * 25));
         revealed = new Set();
+        lastOpenedIdx = -1;
         gameOver = false;
         playing = true;
         render();
@@ -2065,6 +2608,9 @@ function mountPlinko(root, onBack) {
   let rows = 8;
   let risk = 'medium';
   let balls = [];
+  let pinFlashes = [];
+  let bucketFlashes = [];
+  let lastFrameTs = performance.now();
   let rafId = null;
   let lastWinMsg = 'Бросьте шарик в пирамиду';
 
@@ -2091,6 +2637,8 @@ function mountPlinko(root, onBack) {
   };
 
   const drawPlinko = (now) => {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTs) / 1000));
+    lastFrameTs = now;
     const canvas = root.querySelector('#plinko-canvas');
     if (!canvas) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -2111,6 +2659,16 @@ function mountPlinko(root, onBack) {
     const rowH = (botY - topY) / rows;
     const pinGap = Math.min(34, (w - 48) / (rows + 2));
 
+    // Decay pin & bucket flash timers
+    for (let i = pinFlashes.length - 1; i >= 0; i--) {
+      pinFlashes[i].t += dt;
+      if (pinFlashes[i].t >= 0.28) pinFlashes.splice(i, 1);
+    }
+    for (let i = bucketFlashes.length - 1; i >= 0; i--) {
+      bucketFlashes[i].t += dt;
+      if (bucketFlashes[i].t >= 0.35) bucketFlashes.splice(i, 1);
+    }
+
     // Draw glowing pins
     for (let r = 0; r < rows; r++) {
       const count = r + 3;
@@ -2130,6 +2688,23 @@ function mountPlinko(root, onBack) {
       }
     }
 
+    // Draw pin hit ripples
+    pinFlashes.forEach((pf) => {
+      const p = pf.t / 0.28;
+      const rad = 5 + p * 14;
+      c.save();
+      c.strokeStyle = `rgba(253, 224, 71, ${(1 - p) * 0.85})`;
+      c.lineWidth = 2.2 * (1 - p * 0.5);
+      c.beginPath();
+      c.arc(pf.x, pf.y, rad, 0, Math.PI * 2);
+      c.stroke();
+      c.fillStyle = `rgba(255, 255, 255, ${(1 - p) * 0.65})`;
+      c.beginPath();
+      c.arc(pf.x, pf.y, 4.5, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    });
+
     // Draw multiplier buckets
     const bCount = mults.length;
     const bw = Math.min(38, (w - 40) / bCount - 3);
@@ -2137,16 +2712,30 @@ function mountPlinko(root, onBack) {
     const startBX = (w - totalBW) / 2;
     mults.forEach((m, idx) => {
       const bx = startBX + idx * (bw + 3);
+      const flash = bucketFlashes.find((bf) => bf.idx === idx);
+      const bounceY = flash ? Math.sin((flash.t / 0.35) * Math.PI) * 5.5 : 0;
       const col = m >= 10 ? '#FF4757' : m >= 2 ? '#F59E0B' : m >= 1 ? '#6366F1' : '#334155';
+      c.save();
+      if (flash) {
+        c.shadowColor = m >= 2 ? 'rgba(253, 224, 71, 0.95)' : 'rgba(129, 140, 248, 0.9)';
+        c.shadowBlur = 16 * (1 - flash.t / 0.35);
+      }
       c.fillStyle = col;
       c.beginPath();
-      c.roundRect(bx, botY + 12, bw, 26, 6);
+      c.roundRect(bx, botY + 12 + bounceY, bw, 26, 6);
       c.fill();
+      if (flash) {
+        c.fillStyle = `rgba(255, 255, 255, ${(1 - flash.t / 0.35) * 0.45})`;
+        c.beginPath();
+        c.roundRect(bx, botY + 12 + bounceY, bw, 26, 6);
+        c.fill();
+      }
+      c.restore();
       c.fillStyle = '#FFFFFF';
       c.font = '800 10px Outfit, sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText(`${m}×`, bx + bw / 2, botY + 25);
+      c.fillText(`${m}×`, bx + bw / 2, botY + 25 + bounceY);
     });
 
     // Update & draw falling balls
@@ -2160,10 +2749,20 @@ function mountPlinko(root, onBack) {
       if (stepIdx > b.lastPin) {
         b.lastPin = stepIdx;
         playSound('tick');
+        if (stepIdx < rows) {
+          const hitOff = b.path.slice(0, stepIdx).reduce((a, v) => a + v, 0);
+          pinFlashes.push({
+            x: w / 2 + hitOff * (pinGap * 0.5),
+            y: topY + stepIdx * rowH,
+            t: 0
+          });
+        }
       }
 
       if (stepIdx >= rows) {
         const win = Math.round(b.bet * b.mult);
+        const bucketIdx = b.path.filter((v) => v === 1).length;
+        bucketFlashes.push({ idx: bucketIdx, t: 0 });
         recordBetResult('Plinko', b.bet, win, b.mult);
         if (b.mult >= 2) playSound('win');
         else if (b.mult >= 1) playSound('coin');
@@ -2255,6 +2854,10 @@ function mountPlinko(root, onBack) {
 
     root.querySelectorAll('.pl-risk').forEach((b) => {
       b.onclick = () => {
+        if (balls.length > 0) {
+          showToast('Дождитесь падения шариков', 'error');
+          return;
+        }
         risk = b.dataset.r;
         playSound('click');
         render();
@@ -2262,6 +2865,10 @@ function mountPlinko(root, onBack) {
     });
     root.querySelectorAll('.pl-rows').forEach((b) => {
       b.onclick = () => {
+        if (balls.length > 0) {
+          showToast('Дождитесь падения шариков', 'error');
+          return;
+        }
         rows = Number(b.dataset.row);
         playSound('click');
         render();
@@ -2297,6 +2904,7 @@ function mountBlackjack(root, onBack) {
   const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 
   let bet = 25;
+  let roundStake = 25;
   let playing = false;
   let dealerHide = true;
   let dealerHand = [];
@@ -2327,11 +2935,11 @@ function mountBlackjack(root, onBack) {
     return sum;
   };
 
-  const renderCardHtml = (c, hidden = false) => {
-    if (hidden) return `<div class="bj-card back">★</div>`;
+  const renderCardHtml = (c, hidden = false, idx = 0) => {
+    if (hidden) return `<div class="bj-card back bj-card-deal" style="animation-delay:${idx * 65}ms">★</div>`;
     const isRed = c.s === '♥' || c.s === '♦';
     return `
-      <div class="bj-card ${isRed ? 'red' : ''}">
+      <div class="bj-card ${isRed ? 'red' : ''} bj-card-deal" style="animation-delay:${idx * 65}ms">
         <span>${c.r}</span>
         <strong>${c.s}</strong>
       </div>
@@ -2362,7 +2970,12 @@ function mountBlackjack(root, onBack) {
               ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
                   <button type="button" class="btn-rubup-primary" id="bj-hit">Взять</button>
                   <button type="button" class="btn-secondary" id="bj-stand">Хватит</button>
-                </div>`
+                </div>
+                ${
+                  playerHand.length === 2
+                    ? `<button type="button" class="btn-secondary" id="bj-double" style="margin-top:8px;width:100%;border-color:rgba(250,204,21,0.45);color:#FDE047">Удвоить (×2 • +${bet} ★)</button>`
+                    : ''
+                }`
               : `<button type="button" class="btn-rubup-primary" id="bj-deal">Раздать (${bet} ★)</button>`
           }
         </div>
@@ -2371,16 +2984,16 @@ function mountBlackjack(root, onBack) {
           <div class="bj-zone">
             <div class="muted">Дилер (${dVal})</div>
             <div class="bj-cards-row">
-              ${dealerHand.length ? dealerHand.map((c, i) => renderCardHtml(c, dealerHide && i === 1)).join('') : '<div class="bj-card empty"></div>'}
+              ${dealerHand.length ? dealerHand.map((c, i) => renderCardHtml(c, dealerHide && i === 1, i)).join('') : '<div class="bj-card empty"></div>'}
             </div>
           </div>
 
           <div class="bj-status-mid">${msg}</div>
 
           <div class="bj-zone">
-            <div class="muted">Ваша рука (<strong class="text-lime">${pVal}</strong>)</div>
+            <div class="muted">Ваша рука (<strong class="text-lime">${pVal}</strong>)${playing && roundStake !== bet ? ` • ставка ${roundStake} ★` : ''}</div>
             <div class="bj-cards-row">
-              ${playerHand.length ? playerHand.map((c) => renderCardHtml(c, false)).join('') : '<div class="bj-card empty"></div>'}
+              ${playerHand.length ? playerHand.map((c, i) => renderCardHtml(c, false, i)).join('') : '<div class="bj-card empty"></div>'}
             </div>
           </div>
         </div>
@@ -2392,6 +3005,8 @@ function mountBlackjack(root, onBack) {
     if (betIn) {
       betIn.oninput = () => {
         bet = Math.max(1, Math.floor(Number(betIn.value) || 1));
+        const dealEl = root.querySelector('#bj-deal');
+        if (dealEl && !playing) dealEl.textContent = `Раздать (${bet} ★)`;
       };
     }
     const half = root.querySelector('#bj-half');
@@ -2401,31 +3016,33 @@ function mountBlackjack(root, onBack) {
 
     const finishRound = () => {
       dealerHide = false;
-      while (handValue(dealerHand) < 17) {
-        dealerHand.push(drawCard());
-      }
       const p = handValue(playerHand);
+      if (p <= 21) {
+        while (handValue(dealerHand) < 17) {
+          dealerHand.push(drawCard());
+        }
+      }
       const d = handValue(dealerHand);
       playing = false;
 
       if (p > 21) {
-        recordBetResult('Блэкджек', bet, 0, 0);
+        recordBetResult('Блэкджек', roundStake, 0, 0);
         playSound('lose');
         render('Перебор (>21)! Вы проиграли');
       } else if (d > 21 || p > d) {
         const isBJ = p === 21 && playerHand.length === 2;
-        const win = Math.round(bet * (isBJ ? 2.5 : 2));
-        recordBetResult('Блэкджек', bet, win, isBJ ? 2.5 : 2);
+        const win = Math.round(roundStake * (isBJ ? 2.5 : 2));
+        recordBetResult('Блэкджек', roundStake, win, isBJ ? 2.5 : 2);
         playSound('bigwin');
         haptic('success');
         showToast(`Победа! +${win} ★`);
         render(`Победа! +${win} ★`);
       } else if (p === d) {
-        recordBetResult('Блэкджек', bet, bet, 1);
+        recordBetResult('Блэкджек', roundStake, roundStake, 1);
         playSound('coin');
         render('Ничья — ставка возвращена');
       } else {
-        recordBetResult('Блэкджек', bet, 0, 0);
+        recordBetResult('Блэкджек', roundStake, 0, 0);
         playSound('lose');
         render(`Дилер выиграл (${d} vs ${p})`);
       }
@@ -2436,6 +3053,7 @@ function mountBlackjack(root, onBack) {
       dealBtn.onclick = () => {
         const res = placeBet(bet, 'Блэкджек');
         if (!res.ok) return;
+        roundStake = bet;
         playing = true;
         dealerHide = true;
         playerHand = [drawCard(), drawCard()];
@@ -2462,6 +3080,19 @@ function mountBlackjack(root, onBack) {
       };
     }
 
+    const dblBtn = root.querySelector('#bj-double');
+    if (dblBtn) {
+      dblBtn.onclick = () => {
+        if (!playing || playerHand.length !== 2) return;
+        const res = placeBet(bet, 'Блэкджек (×2)');
+        if (!res.ok) return;
+        roundStake = bet * 2;
+        playerHand.push(drawCard());
+        playSound('tick');
+        finishRound();
+      };
+    }
+
     const standBtn = root.querySelector('#bj-stand');
     if (standBtn) standBtn.onclick = finishRound;
   };
@@ -2479,6 +3110,7 @@ function mountMansion(root, onBack) {
   let curFloor = 0; // 0..4
   let traps = []; // index 0..2 per floor
   let revealed = []; // picked index per floor
+  let lastFloorRevealed = -1;
 
   const render = (msg = 'Выберите безопасную дверь на каждом этаже') => {
     const curMult = curFloor > 0 ? FLOORS[curFloor - 1] : 1;
@@ -2531,6 +3163,9 @@ function mountMansion(root, onBack) {
                             cls += ' safe';
                             txt = GAME_SPRITES.mansionTreasure;
                           }
+                          if (fIdx === lastFloorRevealed && (wasPicked || isTrap)) {
+                            cls += ' mansion-pop';
+                          }
                         }
                         return `<button type="button" class="${cls}" data-f="${fIdx}" data-d="${dIdx}" ${!isCurrent ? 'disabled' : ''}>${txt}</button>`;
                       })
@@ -2548,7 +3183,13 @@ function mountMansion(root, onBack) {
 
     bindHeaderActions(root, onBack);
     const betIn = root.querySelector('#man-bet-in');
-    if (betIn) betIn.oninput = () => { bet = Math.max(1, Math.floor(Number(betIn.value) || 1)); };
+    if (betIn) {
+      betIn.oninput = () => {
+        bet = Math.max(1, Math.floor(Number(betIn.value) || 1));
+        const stBtn = root.querySelector('#man-start');
+        if (stBtn && !active) stBtn.textContent = `Войти в особняк (${bet} ★)`;
+      };
+    }
     const half = root.querySelector('#man-half');
     if (half) half.onclick = () => { if (!active) { bet = Math.max(1, Math.floor(bet / 2)); render(); } };
     const dbl = root.querySelector('#man-dbl');
@@ -2563,6 +3204,7 @@ function mountMansion(root, onBack) {
         curFloor = 0;
         traps = FLOORS.map(() => Math.floor(Math.random() * 3));
         revealed = [];
+        lastFloorRevealed = -1;
         playSound('dig');
         render('Этаж 1 — откройте дверь!');
       };
@@ -2590,6 +3232,7 @@ function mountMansion(root, onBack) {
         const d = Number(btn.dataset.d);
         if (f !== curFloor) return;
         revealed[f] = d;
+        lastFloorRevealed = f;
         if (traps[f] === d) {
           active = false;
           recordBetResult('Особняк', bet, 0, 0);
@@ -2627,6 +3270,11 @@ function mountArena(root, onBack) {
   let wheelDeg = 0;
   let myStake = 0;
   let timer = null;
+  let tickTimers = [];
+  const clearTickTimers = () => {
+    tickTimers.forEach(clearTimeout);
+    tickTimers = [];
+  };
 
   let players = [
     { name: 'CryptoWhale', bet: 150, col: '#EC4899' },
@@ -2737,7 +3385,11 @@ function mountArena(root, onBack) {
 
     bindHeaderActions(root, onBack);
     const betIn = root.querySelector('#ar-bet-in');
-    betIn.oninput = () => { bet = Math.max(1, Math.floor(Number(betIn.value) || 1)); };
+    betIn.oninput = () => {
+      bet = Math.max(1, Math.floor(Number(betIn.value) || 1));
+      const joinEl = root.querySelector('#ar-join-btn');
+      if (joinEl && !spinning) joinEl.textContent = `Внести +${bet} ★ в банк`;
+    };
     root.querySelector('#ar-half').onclick = () => { if (!spinning) { bet = Math.max(1, Math.floor(bet / 2)); render(msg); } };
     root.querySelector('#ar-dbl').onclick = () => { if (!spinning) { bet = Math.min(50000, bet * 2); render(msg); } };
 
@@ -2768,7 +3420,10 @@ function mountArena(root, onBack) {
       }
 
       wheelDeg += 1440 + ((360 - winMidDeg - (wheelDeg % 360) + 360) % 360);
-      playSound('tick');
+      clearTickTimers();
+      [40, 130, 230, 340, 470, 620, 790, 980, 1200, 1450, 1740, 2080, 2480, 2940, 3450].forEach((ms) => {
+        tickTimers.push(setTimeout(() => playSound('tick'), ms));
+      });
 
       const arWheel = root.querySelector('#ar-wheel');
       const arStatus = root.querySelector('#ar-status');
@@ -2789,6 +3444,7 @@ function mountArena(root, onBack) {
       });
 
       timer = setTimeout(() => {
+        clearTickTimers();
         spinning = false;
         const winIsMe = Boolean(winner.isMe);
         if (winIsMe) {
@@ -2810,6 +3466,11 @@ function mountArena(root, onBack) {
   render();
   return () => {
     if (timer) clearTimeout(timer);
+    clearTickTimers();
+    if (!spinning && myStake > 0) {
+      addStars(myStake, 'Арена PvP (возврат ставки)');
+      myStake = 0;
+    }
   };
 }
 

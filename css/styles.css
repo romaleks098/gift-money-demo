@@ -5204,6 +5204,15 @@ button {
   transition: transform 0.12s ease;
 }
 
+.mines-grid-rubup.turbo .mine-cell-rubup.flip-in {
+  animation-duration: 0.08s !important;
+  transition-duration: 0.06s !important;
+}
+
+.mines-grid-rubup.turbo .mine-cell-rubup {
+  transition-duration: 0.06s;
+}
+
 .mine-cell-rubup:active:not(:disabled) {
   transform: translateY(2px);
 }
@@ -5284,6 +5293,21 @@ button {
   box-shadow: none;
 }
 
+.bj-card-deal {
+  animation: bjCardDeal 0.28s cubic-bezier(0.2, 1.15, 0.35, 1) both;
+}
+
+@keyframes bjCardDeal {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) rotate(-6deg) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0) scale(1);
+  }
+}
+
 .bj-status-mid {
   padding: 8px 12px;
   border-radius: 10px;
@@ -5348,6 +5372,16 @@ button {
 .mansion-door.trap {
   background: rgba(255, 71, 87, 0.2);
   border-color: #FF4757;
+}
+
+.mansion-door.mansion-pop {
+  animation: mansionPop 0.32s cubic-bezier(0.2, 1.35, 0.35, 1) both;
+}
+
+@keyframes mansionPop {
+  0% { transform: scale(0.82); opacity: 0.6; }
+  65% { transform: scale(1.1); }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 /* ==========================================
@@ -6421,6 +6455,95 @@ body.candy-boom-open .app-shell {
   animation: cbTumble 0.36s cubic-bezier(0.22, 1.18, 0.36, 1) both;
 }
 
+/* Staggered spin drop-out */
+.cb-cell.cb-fall-out {
+  animation: cbFallOut var(--cb-out-dur, 210ms) cubic-bezier(0.55, 0, 0.85, 0.45) both;
+  pointer-events: none;
+}
+
+@keyframes cbFallOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(115%) scale(0.84);
+  }
+}
+
+/* Staggered spin drop-in with squash-and-stretch bounce */
+.cb-cell.cb-drop-in {
+  animation: cbDropBounce var(--cb-drop-dur, 380ms) cubic-bezier(0.22, 1.12, 0.36, 1) both;
+}
+
+@keyframes cbDropBounce {
+  0% {
+    opacity: 0;
+    transform: translateY(-135%) scale(0.88, 1.12);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(8%) scale(1.08, 0.9);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(-3%) scale(0.97, 1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+/* True column gravity tumble (uses --drop-y per cell) */
+.cb-cell.cb-gravity-fall {
+  animation: cbGravityFall var(--cb-grav-dur, 340ms) cubic-bezier(0.28, 0.92, 0.35, 1.12) both;
+}
+
+@keyframes cbGravityFall {
+  0% {
+    opacity: 0.92;
+    transform: translateY(var(--drop-y, -100%)) scale(0.96, 1.05);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(5%) scale(1.06, 0.92);
+  }
+  86% {
+    opacity: 1;
+    transform: translateY(-2%) scale(0.98, 1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+/* Winning cluster shatter burst */
+.cb-cell.cb-explode {
+  animation: cbExplode 0.24s cubic-bezier(0.4, 0, 1, 1) both;
+  z-index: 4;
+}
+
+@keyframes cbExplode {
+  0% {
+    opacity: 1;
+    transform: scale(1.14);
+    filter: brightness(1.55);
+  }
+  45% {
+    opacity: 0.95;
+    transform: scale(1.3);
+    filter: brightness(2.0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+    filter: brightness(2.2);
+  }
+}
+
 @keyframes cbTumble {
   0% {
     opacity: 0;
@@ -6437,24 +6560,279 @@ body.candy-boom-open .app-shell {
 }
 
 .cb-cell.hit-pop {
-  background: radial-gradient(circle, rgba(253, 224, 71, 0.48), rgba(236, 72, 153, 0.24));
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.56), rgba(236, 72, 153, 0.28));
   border-color: #FDE047;
   box-shadow:
     0 0 0 2px #FDE047,
-    0 0 20px rgba(250, 204, 21, 0.85),
-    inset 0 0 12px rgba(255, 255, 255, 0.4);
-  transform: scale(1.1);
+    0 0 22px rgba(250, 204, 21, 0.9),
+    inset 0 0 12px rgba(255, 255, 255, 0.45);
   z-index: 2;
+  animation: cbHitJiggle 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes cbHitJiggle {
+  0% { transform: scale(1.08) rotate(-3deg); }
+  100% { transform: scale(1.16) rotate(3deg); }
+}
+
+.cb-cell.scatter-hit {
+  background: radial-gradient(circle, rgba(244, 114, 182, 0.72), rgba(253, 224, 71, 0.4));
+  border-color: #FFFFFF;
+  box-shadow:
+    0 0 0 2.5px #F472B6,
+    0 0 28px rgba(244, 114, 182, 0.95);
+  z-index: 3;
+  animation: cbScatterPulse 0.36s ease-in-out infinite alternate;
+}
+
+@keyframes cbScatterPulse {
+  0% { transform: scale(1.06) rotate(-5deg); filter: brightness(1.1); }
+  100% { transform: scale(1.2) rotate(5deg); filter: brightness(1.38); }
 }
 
 .cb-cell.bomb-boom {
-  background: radial-gradient(circle, rgba(255, 75, 165, 0.65), rgba(250, 204, 21, 0.45));
+  background: radial-gradient(circle, rgba(255, 75, 165, 0.72), rgba(250, 204, 21, 0.5));
   border-color: #FFFFFF;
   box-shadow:
     0 0 0 2.5px #FF4BA5,
-    0 0 26px rgba(255, 75, 165, 0.95);
-  transform: scale(1.15);
-  z-index: 3;
+    0 0 28px rgba(255, 75, 165, 0.98);
+  z-index: 4;
+  animation: cbBombPulse 0.22s ease-in-out infinite alternate;
+}
+
+@keyframes cbBombPulse {
+  0% { transform: scale(1.1); filter: brightness(1.15); }
+  100% { transform: scale(1.24); filter: brightness(1.55); }
+}
+
+/* FX Particle canvas & popup layer inside reel chamber */
+.cb-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+  border-radius: 20px;
+}
+
+.cb-popup-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+  overflow: visible;
+}
+
+.cb-grid-frame.cb-shake {
+  animation: cbShake 0.3s ease both;
+}
+
+.cb-grid-frame.cb-shake-heavy {
+  animation: cbShakeHeavy 0.4s ease both;
+}
+
+@keyframes cbShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(4px, -2px); }
+  60% { transform: translate(-3px, -1px); }
+  80% { transform: translate(3px, 2px); }
+}
+
+@keyframes cbShakeHeavy {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  15% { transform: translate(-7px, 4px) rotate(-0.8deg); }
+  30% { transform: translate(7px, -4px) rotate(0.8deg); }
+  50% { transform: translate(-5px, -3px) rotate(-0.4deg); }
+  70% { transform: translate(5px, 3px) rotate(0.4deg); }
+  85% { transform: translate(-2px, 1px); }
+}
+
+.cb-cluster-win {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FEF08A 0%, #F59E0B 100%);
+  border: 2px solid #FFFFFF;
+  color: #451A03;
+  font-size: 16px;
+  font-weight: 900;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.7), 0 0 14px rgba(254, 240, 138, 0.8);
+  animation: cbClusterFloat 0.92s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+@keyframes cbClusterFloat {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.5); }
+  20% { opacity: 1; transform: translate(-50%, -58%) scale(1.12); }
+  75% { opacity: 1; transform: translate(-50%, -92%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -125%) scale(0.88); }
+}
+
+.cb-combo-pill {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #EC4899, #8B5CF6);
+  border: 1.5px solid #FEF08A;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 6px 20px rgba(236, 72, 153, 0.65);
+  animation: cbComboPop 1.05s cubic-bezier(0.22, 1.3, 0.36, 1) both;
+}
+
+@keyframes cbComboPop {
+  0% { opacity: 0; transform: translate(-50%, -10%) scale(0.55); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.14); }
+  80% { opacity: 1; transform: translate(-50%, -58%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -85%) scale(0.9); }
+}
+
+/* Flying multiplier bomb pill */
+.cb-fly-mult {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FEF08A 0%, #EC4899 60%, #7E22CE 100%);
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+  font-size: 18px;
+  font-weight: 900;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 0 24px rgba(253, 224, 71, 0.95), 0 0 40px rgba(236, 72, 153, 0.85);
+  animation: cbFlyMult 0.62s cubic-bezier(0.32, -0.18, 0.68, 1.15) both;
+}
+
+@keyframes cbFlyMult {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+  38% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--tx) * 0.35), calc(-50% + var(--ty) * 0.35 - 26px)) scale(1.42);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0.75);
+  }
+}
+
+/* Fullscreen Celebration Canvas & Overlays (Big Win / Bonus Intro / Summary) */
+.cb-celeb-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 72;
+}
+
+.cb-celebration-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cb-celebration-layer.open {
+  display: flex;
+}
+
+.cb-celeb-backdrop {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 45%, rgba(236, 72, 153, 0.35), rgba(8, 3, 22, 0.78) 65%);
+  backdrop-filter: blur(5px);
+  animation: cbCelebFade 0.28s ease both;
+}
+
+.cb-celeb-backdrop.bonus {
+  background: radial-gradient(circle at 50% 45%, rgba(168, 85, 247, 0.48), rgba(10, 4, 28, 0.82) 68%);
+}
+
+@keyframes cbCelebFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.cb-celeb-card {
+  text-align: center;
+  padding: 28px 36px 24px;
+  border-radius: 30px;
+  max-width: min(440px, 92vw);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(254, 240, 138, 0.32), transparent 60%),
+    linear-gradient(180deg, rgba(88, 28, 135, 0.94), rgba(46, 16, 101, 0.96));
+  border: 3px solid #FEF08A;
+  box-shadow:
+    0 0 0 4px rgba(236, 72, 153, 0.45),
+    0 24px 64px rgba(0, 0, 0, 0.75),
+    0 0 60px rgba(250, 204, 21, 0.45);
+  animation: cbCelebPop 0.42s cubic-bezier(0.2, 1.38, 0.35, 1) both;
+}
+
+@keyframes cbCelebPop {
+  0% { opacity: 0; transform: scale(0.45) rotate(-4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+.cb-celeb-kicker {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(236, 72, 153, 0.32);
+  border: 1px solid rgba(254, 240, 138, 0.65);
+  color: #FEF08A;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.cb-celeb-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(32px, 6vw, 48px);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FEF08A 45%, #F59E0B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 0 #7C2D12) drop-shadow(0 10px 24px rgba(245, 158, 11, 0.6));
+}
+
+.cb-celeb-amount {
+  margin-top: 10px;
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(28px, 5vw, 40px);
+  font-weight: 900;
+  color: #FFFFFF;
+  text-shadow: 0 3px 12px rgba(236, 72, 153, 0.85);
+}
+
+.cb-celeb-hint {
+  margin-top: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.65);
+  letter-spacing: 0.04em;
 }
 
 .cb-bomb-txt,

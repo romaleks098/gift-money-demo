@@ -161,10 +161,11 @@ function playHtmlFallback(key, cfg) {
   }
 }
 
-export function playSound(name) {
+export function playSound(name, opts = null) {
   if (!enabled) return;
   preloadAll();
-  const cfg = EVENT_CONFIG[name] || EVENT_CONFIG.click;
+  const baseCfg = EVENT_CONFIG[name] || EVENT_CONFIG.click;
+  const cfg = opts ? { ...baseCfg, ...opts } : baseCfg;
   const key = cfg.files[Math.floor(Math.random() * cfg.files.length)];
 
   if (!playBuffer(key, cfg)) {
