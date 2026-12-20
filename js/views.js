@@ -1,6 +1,6 @@
 import { GIFTS, GAMES, CASES, LIVE_DROPS_INIT, TASKS, LEADERBOARD, getGiftById } from './catalog.js';
 import { UI_ICONS, giftSvg, tgStarSvg } from './icons.js';
-import { playSound } from './sound.js';
+import { playSound } from './sound.js?v=20261220e';
 import {
   TON_RATE,
   FREE_CASE_REQUIRED_REFS,

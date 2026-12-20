@@ -161,8 +161,80 @@ function playHtmlFallback(key, cfg) {
   }
 }
 
+function tone({
+  type = 'sine',
+  freq = 440,
+  freqEnd = null,
+  dur = 0.09,
+  gain = 0.08,
+  delay = 0
+}) {
+  const ac = getCtx();
+  if (!ac) return;
+  try {
+    const now = ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(40, freq), now);
+    if (freqEnd !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + dur);
+    }
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(gain, now + Math.min(0.012, dur * 0.2));
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g);
+    g.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  } catch {
+    // Ignore Web Audio errors
+  }
+}
+
+function noiseBurst(dur = 0.14, gain = 0.09, lpFreq = 900, delay = 0) {
+  const ac = getCtx();
+  if (!ac) return;
+  try {
+    const now = ac.currentTime + delay;
+    const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+
+    const filter = ac.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(lpFreq, now);
+
+    const g = ac.createGain();
+    g.gain.setValueAtTime(gain, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(ac.destination);
+    src.start(now);
+  } catch {
+    // Ignore Web Audio errors
+  }
+}
+
 export function playSound(name, opts = null) {
   if (!enabled) return;
+  if (name === 'mines_gem') {
+    tone({ type: 'sine', freq: 880, freqEnd: 1320, dur: 0.11, gain: 0.075 });
+    tone({ type: 'triangle', freq: 1760, dur: 0.12, gain: 0.04, delay: 0.04 });
+    return;
+  }
+  if (name === 'mines_bomb') {
+    noiseBurst(0.28, 0.15, 680);
+    tone({ type: 'sawtooth', freq: 140, freqEnd: 40, dur: 0.28, gain: 0.12 });
+    return;
+  }
   preloadAll();
   const baseCfg = EVENT_CONFIG[name] || EVENT_CONFIG.click;
   const cfg = opts ? { ...baseCfg, ...opts } : baseCfg;

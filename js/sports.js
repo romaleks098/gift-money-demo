@@ -6,7 +6,7 @@ import {
   showToast,
   haptic
 } from './state.js';
-import { playSound } from './sound.js';
+import { playSound } from './sound.js?v=20261220e';
 
 function escapeHtml(str) {
   return String(str || '')

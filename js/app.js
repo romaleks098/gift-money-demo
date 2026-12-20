@@ -9,8 +9,8 @@ import {
   formatBalanceInCurrency,
   haptic
 } from './state.js';
-import { setSoundEnabled } from './sound.js';
-import { mountGame, cleanupActiveGame } from './games.js';
+import { setSoundEnabled } from './sound.js?v=20261220e';
+import { mountGame, cleanupActiveGame } from './games.js?v=20261220e';
 import { renderSports, cleanupSports } from './sports.js';
 import { initSnow } from './snow.js';
 import {

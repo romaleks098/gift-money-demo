@@ -1,6 +1,6 @@
 import { GIFTS, CASES, getGiftById } from './catalog.js';
 import { UI_ICONS, GAME_SPRITES, STORM_SVGS, tgStarSvg, spriteToImage, giftSvg } from './icons.js';
-import { playSound, isSoundEnabled } from './sound.js';
+import { playSound, isSoundEnabled } from './sound.js?v=20261220e';
 import {
   TON_RATE,
   getState,
@@ -747,13 +747,15 @@ function mountStorm(root, onBack) {
         let style = '';
         if (mode === 'drop-in') {
           extra = 'cb-drop-in';
-          const delay = Math.round((col * 44 + (4 - row) * 22) * (speedLv === 3 ? 0.4 : speedLv === 2 ? 0.68 : 1));
-          style = `style="animation-delay:${delay}ms;--cb-drop-dur:${speedLv === 3 ? '190ms' : speedLv === 2 ? '270ms' : '380ms'}"`;
+          const spdScale = speedLv === 3 ? 0.38 : speedLv === 2 ? 0.65 : 1;
+          const delay = Math.round((col * 82 + (4 - row) * 34) * spdScale);
+          style = `style="animation-delay:${delay}ms;--cb-drop-dur:${speedLv === 3 ? '220ms' : speedLv === 2 ? '360ms' : '560ms'}"`;
         } else if (mode === 'gravity' && fallMap && fallMap[idx] > 0) {
           extra = 'cb-gravity-fall';
           const rows = fallMap[idx];
-          const dur = Math.min(460, Math.round((180 + rows * 62) * (speedLv === 3 ? 0.48 : speedLv === 2 ? 0.72 : 1)));
-          const delay = Math.round(col * (speedLv === 3 ? 14 : 28));
+          const spdScale = speedLv === 3 ? 0.38 : speedLv === 2 ? 0.65 : 1;
+          const dur = Math.min(640, Math.round((280 + rows * 85) * spdScale));
+          const delay = Math.round(col * (speedLv === 3 ? 18 : 42));
           style = `style="--drop-y:calc(-${rows} * 108%);--cb-grav-dur:${dur}ms;animation-delay:${delay}ms"`;
         }
         return `<div class="${cellClasses(cell, extra)}" data-idx="${idx}" ${style}>${buildCellInner(cell)}</div>`;
@@ -1435,10 +1437,10 @@ function mountStorm(root, onBack) {
     lastWin = 0;
     clearPopups();
     const roundBetForRecord = inFs ? bet : stake;
-    const spd = speedLv === 3 ? 0.42 : speedLv === 2 ? 0.68 : 1;
+    const spd = speedLv === 3 ? 0.38 : speedLv === 2 ? 0.65 : 1;
 
     syncControls(inFs ? `ФРИСПИН ${fsTotal - fsLeft} / ${fsTotal}` : 'КРУТИМ...');
-    playSound('whoosh', { rate: speedLv === 3 ? 1.4 : 1.12, vol: 0.22 });
+    playSound('whoosh', { rate: speedLv === 3 ? 1.4 : 1.0, vol: 0.2 });
 
     // Phase 1: staggered column fall-out of existing symbols
     root.querySelectorAll('.cb-cell').forEach((el) => {
@@ -1446,12 +1448,12 @@ function mountStorm(root, onBack) {
       const col = idx % 6;
       const row = Math.floor(idx / 6);
       el.classList.remove('cb-drop-in', 'cb-gravity-fall', 'hit-pop', 'cb-explode', 'bomb-boom', 'scatter-hit');
-      el.style.animationDelay = `${Math.round((col * 28 + (4 - row) * 14) * spd)}ms`;
-      el.style.setProperty('--cb-out-dur', `${Math.round(210 * spd)}ms`);
+      el.style.animationDelay = `${Math.round((col * 46 + (4 - row) * 20) * spd)}ms`;
+      el.style.setProperty('--cb-out-dur', `${Math.round(320 * spd)}ms`);
       el.classList.add('cb-fall-out');
     });
 
-    const outWait = Math.round(260 * spd);
+    const outWait = Math.round(460 * spd);
     schedule(() => {
       // Phase 2: roll new board & staggered drop-in with bounce
       board = Array.from({ length: 30 }, () => rollCell(inFs));
@@ -1465,8 +1467,8 @@ function mountStorm(root, onBack) {
       // Soft column landing ticks
       for (let col = 0; col < 6; col++) {
         schedule(() => {
-          playSound('tick', { rate: 1.05 + col * 0.055, vol: 0.14 });
-        }, Math.round((150 + col * 44) * spd));
+          playSound('tick', { rate: 1.02 + col * 0.05, vol: 0.14 });
+        }, Math.round((280 + col * 82) * spd));
       }
 
       let chainRawWin = 0;
@@ -1498,9 +1500,9 @@ function mountStorm(root, onBack) {
               : 'ДЕЛАЙТЕ ВАШИ СТАВКИ!'
           );
           if (fsLeft > 0) {
-            schedule(() => runSpinRef(false), Math.round(480 * spd));
+            schedule(() => runSpinRef(false), Math.round(850 * spd));
           } else if (autoSpin) {
-            schedule(() => runSpinRef(false), Math.round(520 * spd));
+            schedule(() => runSpinRef(false), Math.round(850 * spd));
           }
         };
 
@@ -1722,12 +1724,12 @@ function mountStorm(root, onBack) {
             renderGridCells('gravity', fallMap);
             playSound('tick', { rate: 1.15, vol: 0.16 });
             syncControls('ПАДЕНИЕ...');
-            schedule(resolveCascade, Math.round(440 * spd));
-          }, Math.round(230 * spd));
-        }, Math.round(420 * spd));
+            schedule(resolveCascade, Math.round(680 * spd));
+          }, Math.round(320 * spd));
+        }, Math.round(680 * spd));
       };
 
-      schedule(resolveCascade, Math.round(520 * spd));
+      schedule(resolveCascade, Math.round(920 * spd));
     }, outWait);
   };
 
@@ -2535,11 +2537,11 @@ function mountMines(root, onBack) {
         playing = false;
         gameOver = true;
         recordBetResult('Мины', bet, 0, 0);
-        playSound('bomb');
+        playSound('mines_bomb');
         haptic('error');
         showToast('Вы попали на мину!', 'error');
       } else {
-        playSound('gem');
+        playSound('mines_gem');
         haptic('light');
         if (revealed.size >= 25 - minesCount) {
           const win = Math.round(bet * calcMult());
