@@ -6053,7 +6053,7 @@ body.candy-boom-open .app-shell {
   background:
     radial-gradient(ellipse at 50% 44%, rgba(217, 70, 239, 0.22) 0%, transparent 56%),
     radial-gradient(ellipse at 50% 100%, rgba(16, 4, 34, 0.65) 0%, transparent 48%),
-    url('../assets/candy_boom_bg.jpg') center / cover no-repeat,
+    url('../assets/candy_boom_bg.jpg?v=20261220b') center / cover no-repeat,
     #140628;
   display: flex;
   flex-direction: column;
@@ -6368,10 +6368,11 @@ body.candy-boom-open .app-shell {
 
 .cb-grid-6x5 {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 5px;
   padding: 8px;
   border-radius: 19px;
+  overflow: hidden;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.24), transparent 60%),
     linear-gradient(180deg, rgba(22, 8, 46, 0.90) 0%, rgba(14, 5, 32, 0.94) 100%);
@@ -6382,6 +6383,8 @@ body.candy-boom-open .app-shell {
 
 .cb-cell {
   aspect-ratio: 1;
+  min-width: 0;
+  overflow: hidden;
   border-radius: 12px;
   display: flex;
   align-items: center;

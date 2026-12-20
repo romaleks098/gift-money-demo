@@ -688,9 +688,9 @@ function mountStorm(root, onBack) {
     'apple', 'plum', 'watermelon', 'grape', 'banana',
     'flower', 'diamond', 'hex', 'drop', 'lollipop', 'bomb'
   ];
-  const symSrc = (name) => `assets/candy_boom/${name}.png`;
-  const symImg = (name, alt = '', cls = 'cb-sym-img') =>
-    `<img class="${cls}" src="${symSrc(name)}" alt="${escapeHtml(alt)}" draggable="false" decoding="async" />`;
+  const symSrc = (name) => `assets/candy_boom/${name}.png?v=20261220b`;
+  const symImg = (name, label = '', cls = 'cb-sym-img') =>
+    `<img class="${cls}" src="${symSrc(name)}" alt="" aria-label="${escapeHtml(label)}" draggable="false" decoding="async" />`;
 
   // Preload all 3D PNG sprites so cascades never flicker
   SYM_ASSETS.forEach((name) => {
