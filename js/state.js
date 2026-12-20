@@ -4,6 +4,69 @@ import { playSound, setSoundEnabled } from './sound.js';
 const STORAGE_KEY = 'gift_money_state_v1';
 export const TON_RATE = 180;
 export const FREE_CASE_REQUIRED_REFS = 5;
+export const STAR_USD = 0.015; // ~$0.015 per Telegram Star
+
+const RATES_CACHE_KEY = 'gm_fx_rates_v1';
+let fxRates = {
+  starUsd: STAR_USD,
+  tonUsd: 0.76,
+  gramUsd: 0.00052,
+  live: false
+};
+
+try {
+  const cached = JSON.parse(sessionStorage.getItem(RATES_CACHE_KEY) || 'null');
+  if (cached && Date.now() - (cached.ts || 0) < 300000 && cached.tonUsd > 0 && cached.gramUsd > 0) {
+    fxRates = { ...fxRates, tonUsd: cached.tonUsd, gramUsd: cached.gramUsd, live: true };
+  }
+} catch {
+  // ignore sessionStorage errors
+}
+
+export function getFxRates() {
+  return fxRates;
+}
+
+export async function refreshFxRates() {
+  try {
+    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network,gram&vs_currencies=usd');
+    if (!res.ok) return fxRates;
+    const data = await res.json();
+    const tonUsd = Number(data?.['the-open-network']?.usd);
+    const gramUsd = Number(data?.gram?.usd);
+    if (tonUsd > 0 && gramUsd > 0) {
+      fxRates = { ...fxRates, tonUsd, gramUsd, live: true };
+      try {
+        sessionStorage.setItem(RATES_CACHE_KEY, JSON.stringify({ tonUsd, gramUsd, ts: Date.now() }));
+      } catch {
+        // ignore
+      }
+      listeners.forEach((fn) => fn(state));
+    }
+  } catch {
+    // keep fallback rates
+  }
+  return fxRates;
+}
+
+export function formatBalanceInCurrency(stars, cur) {
+  const usd = (Number(stars) || 0) * fxRates.starUsd;
+  switch (cur) {
+    case 'ton': {
+      const v = usd / fxRates.tonUsd;
+      return v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3);
+    }
+    case 'gram': {
+      const v = usd / fxRates.gramUsd;
+      return Math.round(v).toLocaleString('ru-RU');
+    }
+    case 'usdt':
+      return usd >= 100 ? usd.toFixed(1) : usd.toFixed(2);
+    case 'stars':
+    default:
+      return Math.round(Number(stars) || 0).toLocaleString('ru-RU');
+  }
+}
 
 const defaultState = () => {
   const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
@@ -34,6 +97,7 @@ const defaultState = () => {
     totalWon: 0,
     soundEnabled: true,
     betCurrency: 'stars',
+    displayCurrency: 'stars',
     betHistory: [],
     withdrawals: [],
     inventory: [
@@ -133,6 +197,14 @@ export function toggleSound() {
 export function setBetCurrency(cur) {
   state.betCurrency = cur === 'ton' ? 'ton' : 'stars';
   playSound('click');
+  saveState();
+}
+
+export function setDisplayCurrency(cur) {
+  const allowed = ['stars', 'ton', 'gram', 'usdt'];
+  state.displayCurrency = allowed.includes(cur) ? cur : 'stars';
+  playSound('click');
+  haptic('light');
   saveState();
 }
 

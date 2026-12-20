@@ -8126,3 +8126,168 @@ html.ny-theme .promo-hero::after {
   border: 1px solid rgba(186, 230, 253, 0.45);
   backdrop-filter: blur(6px);
 }
+
+/* ==================================================
+   TOPBAR BALANCE CURRENCY SWITCHER (★ / TON / GRAM / USDT)
+   ================================================== */
+.balance-pill-rubup {
+  position: relative;
+}
+
+.bal-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 999px;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+
+.bal-switch-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.bal-switch-btn[aria-expanded="true"] .bal-caret {
+  transform: rotate(180deg);
+}
+
+.bal-cur-unit {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #94A3B8;
+  letter-spacing: 0.03em;
+}
+
+.bal-caret {
+  width: 11px;
+  height: 11px;
+  color: #94A3B8;
+  transition: transform 0.16s ease;
+  flex-shrink: 0;
+}
+
+.bal-currency-menu {
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  width: 248px;
+  padding: 8px;
+  border-radius: 16px;
+  background: rgba(14, 19, 38, 0.98);
+  border: 1px solid rgba(186, 230, 253, 0.22);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 22px rgba(56, 189, 248, 0.1);
+  backdrop-filter: blur(16px);
+  z-index: 95;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bal-currency-menu.open {
+  display: flex;
+  animation: balMenuIn 0.16s ease;
+}
+
+@keyframes balMenuIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.bal-menu-head {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94A3B8;
+  padding: 4px 8px 3px;
+}
+
+.bal-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid transparent;
+  color: #E2E8F0;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.bal-menu-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.bal-menu-item.active {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.26), rgba(56, 189, 248, 0.2));
+  border-color: rgba(125, 211, 252, 0.48);
+  color: #FFFFFF;
+}
+
+.bal-menu-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bal-menu-ico {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bal-menu-ico svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bal-menu-name {
+  font-weight: 700;
+}
+
+.bal-menu-val {
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  color: #FDE047;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bal-menu-item.active .bal-menu-val {
+  color: #FFFFFF;
+}
+
+.bal-menu-foot {
+  font-size: 10px;
+  color: #64748B;
+  text-align: center;
+  padding: 5px 6px 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  margin-top: 2px;
+}
+
+@media (max-width: 520px) {
+  .bal-currency-menu {
+    position: fixed;
+    top: 56px;
+    right: 10px;
+    left: auto;
+    width: min(260px, calc(100vw - 20px));
+  }
+  .bal-cur-unit {
+    font-size: 9.5px;
+  }
+  .withdraw-cta-btn {
+    display: none;
+  }
+}
