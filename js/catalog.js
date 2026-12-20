@@ -205,7 +205,7 @@ export const GAMES = [
     title: 'Ракетка',
     players: 385,
     pvp: false,
-    image: 'assets/spin.jpg'
+    image: 'assets/rocket.jpg'
   },
   {
     id: 'sports',
