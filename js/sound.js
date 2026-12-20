@@ -235,6 +235,16 @@ export function playSound(name, opts = null) {
     tone({ type: 'sawtooth', freq: 140, freqEnd: 40, dur: 0.28, gain: 0.12 });
     return;
   }
+  if (name === 'plane') {
+    tone({ type: 'sine', freq: 220, freqEnd: 560, dur: 0.28, gain: 0.065 });
+    noiseBurst(0.22, 0.045, 1100);
+    return;
+  }
+  if (name === 'crash') {
+    noiseBurst(0.24, 0.10, 620);
+    tone({ type: 'triangle', freq: 260, freqEnd: 65, dur: 0.26, gain: 0.095 });
+    return;
+  }
   preloadAll();
   const baseCfg = EVENT_CONFIG[name] || EVENT_CONFIG.click;
   const cfg = opts ? { ...baseCfg, ...opts } : baseCfg;

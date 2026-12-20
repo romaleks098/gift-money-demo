@@ -1,6 +1,6 @@
 import { GIFTS, CASES, getGiftById } from './catalog.js';
 import { UI_ICONS, GAME_SPRITES, STORM_SVGS, tgStarSvg, spriteToImage, giftSvg } from './icons.js';
-import { playSound, isSoundEnabled } from './sound.js?v=20261220e';
+import { playSound, isSoundEnabled } from './sound.js?v=20261220f';
 import {
   TON_RATE,
   getState,
