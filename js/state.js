@@ -6,18 +6,25 @@ export const TON_RATE = 180;
 export const FREE_CASE_REQUIRED_REFS = 5;
 export const STAR_USD = 0.015; // ~$0.015 per Telegram Star
 
-const RATES_CACHE_KEY = 'gm_fx_rates_v1';
+const RATES_CACHE_KEY = 'gm_fx_rates_v2';
 let fxRates = {
   starUsd: STAR_USD,
-  tonUsd: 0.76,
-  gramUsd: 0.00052,
+  tonUsd: 0.76,   // Gram (prev. Toncoin) — official 1:1 rebrand in 2026
+  gramUsd: 0.76,
+  usdtUsd: 1.0,
   live: false
 };
 
 try {
   const cached = JSON.parse(sessionStorage.getItem(RATES_CACHE_KEY) || 'null');
-  if (cached && Date.now() - (cached.ts || 0) < 300000 && cached.tonUsd > 0 && cached.gramUsd > 0) {
-    fxRates = { ...fxRates, tonUsd: cached.tonUsd, gramUsd: cached.gramUsd, live: true };
+  if (cached && Date.now() - (cached.ts || 0) < 300000 && cached.tonUsd > 0) {
+    fxRates = {
+      ...fxRates,
+      tonUsd: cached.tonUsd,
+      gramUsd: cached.tonUsd,
+      usdtUsd: cached.usdtUsd || 1.0,
+      live: true
+    };
   }
 } catch {
   // ignore sessionStorage errors
@@ -29,15 +36,16 @@ export function getFxRates() {
 
 export async function refreshFxRates() {
   try {
-    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network,gram&vs_currencies=usd');
+    // Official CoinGecko id 'the-open-network' = Gram (prev. Toncoin, 1:1 rebrand)
+    const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network,tether&vs_currencies=usd');
     if (!res.ok) return fxRates;
     const data = await res.json();
     const tonUsd = Number(data?.['the-open-network']?.usd);
-    const gramUsd = Number(data?.gram?.usd);
-    if (tonUsd > 0 && gramUsd > 0) {
-      fxRates = { ...fxRates, tonUsd, gramUsd, live: true };
+    const usdtUsd = Number(data?.tether?.usd) || 1.0;
+    if (tonUsd > 0) {
+      fxRates = { ...fxRates, tonUsd, gramUsd: tonUsd, usdtUsd, live: true };
       try {
-        sessionStorage.setItem(RATES_CACHE_KEY, JSON.stringify({ tonUsd, gramUsd, ts: Date.now() }));
+        sessionStorage.setItem(RATES_CACHE_KEY, JSON.stringify({ tonUsd, usdtUsd, ts: Date.now() }));
       } catch {
         // ignore
       }
@@ -52,16 +60,16 @@ export async function refreshFxRates() {
 export function formatBalanceInCurrency(stars, cur) {
   const usd = (Number(stars) || 0) * fxRates.starUsd;
   switch (cur) {
-    case 'ton': {
-      const v = usd / fxRates.tonUsd;
+    case 'ton':
+    case 'gram': {
+      const rate = cur === 'gram' ? fxRates.gramUsd : fxRates.tonUsd;
+      const v = usd / rate;
       return v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3);
     }
-    case 'gram': {
-      const v = usd / fxRates.gramUsd;
-      return Math.round(v).toLocaleString('ru-RU');
+    case 'usdt': {
+      const v = usd / (fxRates.usdtUsd || 1);
+      return v >= 100 ? v.toFixed(1) : v.toFixed(2);
     }
-    case 'usdt':
-      return usd >= 100 ? usd.toFixed(1) : usd.toFixed(2);
     case 'stars':
     default:
       return Math.round(Number(stars) || 0).toLocaleString('ru-RU');

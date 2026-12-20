@@ -1,5 +1,5 @@
 import { GIFTS, CASES, getGiftById } from './catalog.js';
-import { UI_ICONS, GAME_SPRITES, STORM_SVGS, CANDY_BOOM_SVGS, tgStarSvg, spriteToImage, giftSvg } from './icons.js';
+import { UI_ICONS, GAME_SPRITES, STORM_SVGS, tgStarSvg, spriteToImage, giftSvg } from './icons.js';
 import { playSound, isSoundEnabled } from './sound.js';
 import {
   TON_RATE,
@@ -684,36 +684,27 @@ function mountStorm(root, onBack) {
     newDropSet = new Set(dropAnim ? Array.from({ length: 30 }, (_, i) => i) : []);
   };
 
+  const SYM_ASSETS = [
+    'apple', 'plum', 'watermelon', 'grape', 'banana',
+    'flower', 'diamond', 'hex', 'drop', 'lollipop', 'bomb'
+  ];
+  const symSrc = (name) => `assets/candy_boom/${name}.png`;
+  const symImg = (name, alt = '', cls = 'cb-sym-img') =>
+    `<img class="${cls}" src="${symSrc(name)}" alt="${escapeHtml(alt)}" draggable="false" decoding="async" />`;
+
+  // Preload all 3D PNG sprites so cascades never flicker
+  SYM_ASSETS.forEach((name) => {
+    const img = new Image();
+    img.src = symSrc(name);
+  });
+
   initShowcaseBoard();
 
-  const logoSvg = () => `
-    <svg class="cb-logo-svg" viewBox="0 0 600 92" role="img" aria-label="ЛЕДЕНЦОВЫЙ БУМ">
-      <defs>
-        <linearGradient id="cbTitleGold" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#FFF59D"/>
-          <stop offset="48%" stop-color="#FFC107"/>
-          <stop offset="100%" stop-color="#FF6F00"/>
-        </linearGradient>
-        <linearGradient id="cbTitlePink" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#FF8AD8"/>
-          <stop offset="50%" stop-color="#FF2D95"/>
-          <stop offset="100%" stop-color="#C2185B"/>
-        </linearGradient>
-        <filter id="cbLogoShadow" x="-10%" y="-15%" width="120%" height="145%">
-          <feDropShadow dx="0" dy="5" stdDeviation="3.5" flood-color="rgba(59, 7, 100, 0.55)"/>
-        </filter>
-      </defs>
-      <g filter="url(#cbLogoShadow)">
-        <text x="208" y="64" text-anchor="middle" font-family="'Outfit', 'Inter', sans-serif" font-weight="900" font-size="54" letter-spacing="-1"
-          fill="url(#cbTitleGold)" stroke="#C62828" stroke-width="11" stroke-linejoin="round" paint-order="stroke fill">ЛЕДЕНЦОВЫЙ</text>
-        <text x="208" y="64" text-anchor="middle" font-family="'Outfit', 'Inter', sans-serif" font-weight="900" font-size="54" letter-spacing="-1"
-          fill="none" stroke="#FFF9C4" stroke-width="1.5" stroke-linejoin="round" opacity="0.55">ЛЕДЕНЦОВЫЙ</text>
-        <text x="488" y="64" text-anchor="middle" font-family="'Outfit', 'Inter', sans-serif" font-weight="900" font-size="58" letter-spacing="0"
-          fill="url(#cbTitlePink)" stroke="#0284C7" stroke-width="11" stroke-linejoin="round" paint-order="stroke fill">БУМ</text>
-        <text x="488" y="64" text-anchor="middle" font-family="'Outfit', 'Inter', sans-serif" font-weight="900" font-size="58" letter-spacing="0"
-          fill="none" stroke="#FBCFE8" stroke-width="1.6" stroke-linejoin="round" opacity="0.55">БУМ</text>
-      </g>
-    </svg>
+  const logoMarkup = () => `
+    <div class="cb-logo-title" role="img" aria-label="ЛЕДЕНЦОВЫЙ БУМ">
+      <span class="cb-logo-main" data-text="ЛЕДЕНЦОВЫЙ">ЛЕДЕНЦОВЫЙ</span>
+      <span class="cb-logo-boom" data-text="БУМ">БУМ</span>
+    </div>
   `;
 
   const applyColumnGravity = (removeSet) => {
@@ -775,7 +766,7 @@ function mountStorm(root, onBack) {
             <div class="cb-hud-balances">
               <div class="cb-hud-bal-item">${tgStarSvg(14, 'cbh1')}<span id="cb-hud-stars">${s.stars.toLocaleString('ru-RU')}</span></div>
               <div class="cb-hud-bal-item muted-ton">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none"><path d="M12 3L4 9.5 12 21l8-11.5L12 3z" fill="#38BDF8" stroke="#E0F2FE" stroke-width="1.3"/></svg>
+                <img src="assets/currencies/ton.svg" width="14" height="14" alt="TON" style="width:14px;height:14px;object-fit:contain" />
                 <span>${s.ton > 0 ? s.ton.toFixed(1) : '0'}</span>
               </div>
             </div>
@@ -791,7 +782,7 @@ function mountStorm(root, onBack) {
 
         <div class="cb-center-col">
           <div class="cb-logo-wrap">
-            ${logoSvg()}
+            ${logoMarkup()}
             ${
               fsLeft > 0
                 ? `<div class="cb-fs-ribbon">ФРИСПИНЫ ${fsLeft}/${fsTotal} • ×${Math.max(1, fsMult)}</div>`
@@ -812,7 +803,7 @@ function mountStorm(root, onBack) {
                   if (cell.kind === 'bomb') {
                     return `
                       <div class="cb-cell bomb ${isHit ? 'hit-pop' : ''} ${isDrop ? 'tumble-in' : ''} ${isBombFlash ? 'bomb-boom' : ''}" ${delayStyle}>
-                        ${CANDY_BOOM_SVGS.bomb}
+                        ${symImg('bomb', `${cell.mult}x`, 'cb-sym-img cb-sym-bomb')}
                         <span class="cb-bomb-txt">${cell.mult}x</span>
                       </div>
                     `;
@@ -820,14 +811,15 @@ function mountStorm(root, onBack) {
                   if (cell.kind === 'scatter') {
                     return `
                       <div class="cb-cell scatter ${isHit ? 'hit-pop' : ''} ${isDrop ? 'tumble-in' : ''}" ${delayStyle}>
-                        ${CANDY_BOOM_SVGS.lollipop}
+                        ${symImg('lollipop', 'BONUS', 'cb-sym-img cb-sym-scatter')}
                         <span class="cb-scatter-txt">BONUS</span>
                       </div>
                     `;
                   }
+                  const symMeta = SYMBOLS.find((x) => x.id === cell.id);
                   return `
                     <div class="cb-cell ${isHit ? 'hit-pop' : ''} ${isDrop ? 'tumble-in' : ''}" ${delayStyle}>
-                      ${CANDY_BOOM_SVGS[cell.id] || CANDY_BOOM_SVGS.apple}
+                      ${symImg(symMeta ? cell.id : 'apple', symMeta ? symMeta.label : '')}
                     </div>
                   `;
                 })
@@ -943,7 +935,7 @@ function mountStorm(root, onBack) {
                 <button type="button" class="cb-settings-close" id="cb-settings-close">✕</button>
               </div>
               <button type="button" class="cb-buy-bonus-btn" id="cb-buy-bonus-btn" ${spinning || fsLeft > 0 ? 'disabled' : ''}>
-                ${CANDY_BOOM_SVGS.lollipop}
+                ${symImg('lollipop', 'Bonus', 'cb-bb-img')}
                 <div>
                   <strong>Купить бонус (10 фриспинов)</strong>
                   <span>${bonusCost.toLocaleString('ru-RU')} ★</span>

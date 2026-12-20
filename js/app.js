@@ -72,17 +72,17 @@ function updateSoundButton(enabled) {
 }
 
 const CUR_ICONS = {
-  stars: `<svg viewBox="0 0 64 64" fill="none"><defs><linearGradient id="tbStarO" x1="16" y1="8" x2="48" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE048"/><stop offset="0.55" stop-color="#FFB31A"/><stop offset="1" stop-color="#F57C00"/></linearGradient></defs><path d="M32 6.5c2.2 0 4.2 1.2 5.2 3.2l5.8 11.7c.8 1.6 2.3 2.7 4 2.9l12.9 1.9c2.2.3 4 1.8 4.7 3.9.7 2.1.1 4.4-1.5 5.9l-9.3 9.1c-1.3 1.2-1.8 3-1.5 4.7l2.2 12.8c.4 2.2-.5 4.4-2.3 5.7-1.8 1.3-4.2 1.5-6.1.4L34.6 58.6a5.8 5.8 0 0 0-5.4 0L17.9 64.7c-2 1-4.3.9-6.1-.4-1.8-1.3-2.7-3.5-2.3-5.7l2.2-12.8c.3-1.7-.3-3.5-1.5-4.7l-9.3-9.1c-1.6-1.5-2.2-3.8-1.5-5.9.7-2.1 2.5-3.6 4.7-3.9L17 24.3c1.7-.3 3.2-1.3 4-2.9l5.8-11.7c1-2 3-3.2 5.2-3.2z" transform="translate(0 -3) scale(1 0.94)" fill="url(#tbStarO)" stroke="#E57A00" stroke-width="1.5" stroke-linejoin="round"/></svg>`,
-  ton: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#0098EA"/><path d="M12 5.5 6.3 10.6 12 18.8l5.7-8.2L12 5.5z" fill="#fff"/></svg>`,
-  gram: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="url(#grGrad)"/><path d="M12 5.5 6.5 11.4 12 18.5l5.5-7.1L12 5.5Zm0 2.7 3 3.2-3 3.9-3-3.9 3-3.2Z" fill="#0B1220"/><defs><linearGradient id="grGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#38BDF8"/><stop offset="1" stop-color="#FACC15"/></linearGradient></defs></svg>`,
-  usdt: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="11" fill="#26A17B"/><path d="M7.5 7.2h9v2h-3.4v1.7c2.4.15 4.1.68 4.1 1.32 0 .64-1.7 1.17-4.1 1.32V17h-2.2v-3.46c-2.4-.15-4.1-.68-4.1-1.32 0-.64 1.7-1.17 4.1-1.32V9.2H7.5v-2Zm4.5 5.45c1.85 0 3.35-.24 3.35-.43 0-.19-1.5-.43-3.35-.43s-3.35.24-3.35.43c0 .19 1.5.43 3.35.43Z" fill="#fff"/></svg>`
+  stars: `<img src="assets/currencies/star.svg" alt="★" class="cur-img-ico" />`,
+  gram: `<img src="assets/currencies/gram.png" alt="GRAM" class="cur-img-ico" />`,
+  ton: `<img src="assets/currencies/ton.svg" alt="TON" class="cur-img-ico" />`,
+  usdt: `<img src="assets/currencies/usdt.svg" alt="USDT" class="cur-img-ico" />`
 };
 
 const CUR_META = [
-  { id: 'stars', label: 'Звёзды', unit: '★' },
-  { id: 'ton', label: 'TON', unit: 'TON' },
-  { id: 'gram', label: 'GRAM', unit: 'GRAM' },
-  { id: 'usdt', label: 'USDT', unit: 'USDT' }
+  { id: 'stars', label: 'Звёзды', sub: 'Telegram Stars', unit: '★' },
+  { id: 'gram', label: 'GRAM', sub: 'бывш. Toncoin', unit: 'GRAM' },
+  { id: 'ton', label: 'TON', sub: '1:1 с GRAM', unit: 'TON' },
+  { id: 'usdt', label: 'USDT', sub: 'Tether USD', unit: 'USDT' }
 ];
 
 function renderBalanceMenu(s) {
@@ -99,14 +99,17 @@ function renderBalanceMenu(s) {
         <button type="button" class="bal-menu-item ${active === c.id ? 'active' : ''}" data-cur="${c.id}" role="menuitemradio" aria-checked="${active === c.id}">
           <span class="bal-menu-left">
             <span class="bal-menu-ico">${CUR_ICONS[c.id]}</span>
-            <span class="bal-menu-name">${c.label}</span>
+            <span class="bal-menu-txt">
+              <span class="bal-menu-name">${c.label}</span>
+              <span class="bal-menu-sub">${c.sub}</span>
+            </span>
           </span>
           <strong class="bal-menu-val">${disp}</strong>
         </button>
       `;
     }).join('')}
     <div class="bal-menu-foot">
-      ${rates.live ? 'Курсы онлайн • CoinGecko' : 'Ориентировочный курс'} • 1 ★ ≈ $${rates.starUsd}
+      ${rates.live ? 'CoinGecko онлайн' : 'Базовый курс'} • 1 GRAM ≈ $${rates.tonUsd.toFixed(2)} • 1 ★ ≈ $${rates.starUsd}
     </div>
   `;
   menu.querySelectorAll('.bal-menu-item').forEach((btn) => {

@@ -1,27 +1,12 @@
 import { getGiftById } from './catalog.js';
 
-export function tgStarSvg(size = 18, uid = '') {
-  const sfx = uid || String(size);
-  return `<svg class="tg-star-svg" width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="tgsO_${sfx}" x1="18" y1="6" x2="48" y2="58" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#FFE24D"/>
-        <stop offset="52%" stop-color="#FFB319"/>
-        <stop offset="100%" stop-color="#F27900"/>
-      </linearGradient>
-      <linearGradient id="tgsS_${sfx}" x1="16" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#FFFBEB" stop-opacity="0.95"/>
-        <stop offset="100%" stop-color="#FFD43B" stop-opacity="0"/>
-      </linearGradient>
-    </defs>
-    <path d="M32 5.2c2.1 0 4.1 1.2 5 3.1l5.7 11.6c.8 1.5 2.2 2.6 3.9 2.8l12.8 1.9c2.1.3 3.9 1.8 4.6 3.8.7 2.1.1 4.3-1.5 5.8l-9.2 9c-1.2 1.2-1.8 2.9-1.5 4.6l2.2 12.7c.4 2.1-.5 4.3-2.3 5.6-1.8 1.3-4.1 1.4-6 .4L34.6 60.5c-1.6-.8-3.6-.8-5.2 0L18.3 66.5c-1.9 1-4.2.9-6-.4-1.8-1.3-2.7-3.5-2.3-5.6l2.2-12.7c.3-1.7-.3-3.4-1.5-4.6l-9.2-9c-1.6-1.5-2.2-3.7-1.5-5.8.7-2 2.5-3.5 4.6-3.8l12.8-1.9c1.7-.2 3.1-1.3 3.9-2.8L27 8.3c.9-1.9 2.9-3.1 5-3.1z" transform="translate(0 -2) scale(1 0.9)" fill="url(#tgsO_${sfx})" stroke="#DF7000" stroke-width="1.4" stroke-linejoin="round"/>
-    <path d="M32 9.5c.8 0 1.6.5 2 1.2l4.7 9.5c.6 1.2 1.7 2.1 3.1 2.3l10.2 1.5c.2 0 .3.1.4.2L30.5 34.5 11.6 24.2c.1-.1.2-.2.4-.2l10.2-1.5c1.4-.2 2.5-1.1 3.1-2.3l4.7-9.5c.4-.7 1.2-1.2 2-1.2z" transform="translate(0 -1.5) scale(1 0.92)" fill="url(#tgsS_${sfx})"/>
-  </svg>`;
+export function tgStarSvg(size = 18) {
+  return `<img class="tg-star-svg" src="assets/currencies/star.svg" width="${size}" height="${size}" alt="★" style="width:${size}px;height:${size}px;object-fit:contain;vertical-align:-0.18em;display:inline-block" />`;
 }
 
 export const UI_ICONS = {
-  star: tgStarSvg(16, 'ui'),
-  ton: `<svg class="svg-ico" viewBox="0 0 24 24" fill="none"><path d="M12 3L4 9.5 12 21l8-11.5L12 3z" fill="#0098EA" stroke="#7DD3FC" stroke-width="1.4" stroke-linejoin="round"/><path d="M4 9.5h16M12 3v18" stroke="rgba(255,255,255,0.45)" stroke-width="1.1"/></svg>`,
+  star: tgStarSvg(16),
+  ton: `<img class="svg-ico" src="assets/currencies/ton.svg" width="16" height="16" alt="TON" style="width:16px;height:16px;object-fit:contain;vertical-align:-0.18em;display:inline-block" />`,
   bolt: `<svg class="svg-ico" viewBox="0 0 24 24" fill="none"><path d="M13 2L4.5 13.5H11l-1 8.5 9.5-12H13V2z" fill="#A3FF12" stroke="#D9FF80" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
   rocket: `<svg class="svg-ico" viewBox="0 0 24 24" fill="none"><path d="M14.5 3.5c3.5 0 6 2.5 6 6-2 3.5-5.5 6.5-9.5 8.5l-4.5-4.5c2-4 5-7.5 8-10z" fill="#A3FF12" stroke="#fff" stroke-width="1.3"/><circle cx="15" cy="9" r="2" fill="#050507"/><path d="M6.5 13.5L3 17l4 4 3.5-3.5" fill="#9333EA"/></svg>`,
   diamond: `<svg class="svg-ico-lg" viewBox="0 0 32 32" fill="none"><path d="M9 6h14l5 7-12 14L4 13l5-7z" fill="url(#diamG)" stroke="#A3FF12" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 13h24M9 6l3 7 4 14 4-14 3-7" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/><defs><linearGradient id="diamG" x1="4" y1="6" x2="28" y2="27"><stop stop-color="#38BDF8"/><stop offset="1" stop-color="#A3FF12"/></linearGradient></defs></svg>`,
