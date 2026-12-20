@@ -11,14 +11,46 @@
   <script src="https://telegram.org/js/telegram-web-app.js" async></script>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body>
+<body class="ny-theme">
+  <canvas id="ny-snow-canvas" class="ny-snow-canvas" aria-hidden="true"></canvas>
+  <div class="ny-garland" aria-hidden="true">
+    <span class="ny-wire"></span>
+    <span class="ny-bulb b-gold"></span>
+    <span class="ny-bulb b-red"></span>
+    <span class="ny-bulb b-ice"></span>
+    <span class="ny-bulb b-green"></span>
+    <span class="ny-bulb b-gold"></span>
+    <span class="ny-bulb b-red"></span>
+    <span class="ny-bulb b-ice"></span>
+    <span class="ny-bulb b-green"></span>
+    <span class="ny-bulb b-gold"></span>
+    <span class="ny-bulb b-red"></span>
+    <span class="ny-bulb b-ice"></span>
+    <span class="ny-bulb b-green"></span>
+    <span class="ny-bulb b-gold"></span>
+    <span class="ny-bulb b-red"></span>
+    <span class="ny-bulb b-ice"></span>
+    <span class="ny-bulb b-green"></span>
+  </div>
   <div class="app-shell">
     <!-- Persistent RubUP-style Responsive Topbar -->
     <header class="rubup-topbar" id="top-bar">
       <div class="rubup-top-inner">
         <div class="rubup-top-left">
-          <div class="brand-logo" id="brand-home-btn" role="button" tabindex="0" aria-label="GIFT MONEY Home">
+          <div class="brand-logo ny-logo" id="brand-home-btn" role="button" tabindex="0" aria-label="GIFT MONEY Home">
+            <svg class="ny-santa-hat" viewBox="0 0 36 28" fill="none" aria-hidden="true">
+              <path d="M5 20C7 9 16 3 27 5C30 5.5 32 8 31 11C28 9 22 8 18 11C14 14 13 18 13 20H5Z" fill="url(#nyHatRed)"/>
+              <rect x="3" y="18.5" width="22" height="6" rx="3" fill="#F8FAFC"/>
+              <circle cx="31.5" cy="12" r="4" fill="#F8FAFC"/>
+              <defs>
+                <linearGradient id="nyHatRed" x1="5" y1="5" x2="29" y2="20" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#FF4757"/>
+                  <stop offset="1" stop-color="#B91C1C"/>
+                </linearGradient>
+              </defs>
+            </svg>
             <span class="brand-text">GIFT<span class="brand-accent">MONEY</span></span>
+            <span class="ny-year-badge">2027</span>
           </div>
           <div class="online-pill">
             <span class="live-dot"></span>
@@ -37,6 +69,9 @@
         </nav>
 
         <div class="rubup-top-right">
+          <button class="ny-snow-btn active" id="snow-toggle-btn" type="button" aria-label="Снег" aria-pressed="true" title="Выключить снег">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M20 16l-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/></svg>
+          </button>
           <button class="sound-toggle-btn" id="sound-toggle-btn" type="button" aria-label="Звук" title="Звук">
             <svg class="sound-ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
             <svg class="sound-ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>

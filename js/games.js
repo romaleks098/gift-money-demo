@@ -1719,6 +1719,13 @@ function mountRocket(root, onBack) {
     const dt = Math.min(0.05, (now - lastTs) / 1000);
     lastTs = now;
 
+    if (hitstopTimer > 0) {
+      hitstopTimer = Math.max(0, hitstopTimer - dt);
+      drawOctagon(now, 0);
+      rafId = requestAnimationFrame(loop);
+      return;
+    }
+
     if (phase === 'waiting') {
       countdown -= dt;
       if (countdown <= 0) {
@@ -2909,72 +2916,110 @@ function mountUFC(root, onBack) {
     return entry;
   };
 
-  const chibiLeft = loadChibiFighter('assets/ufc_left.jpg');
-  const chibiRight = loadChibiFighter('assets/ufc_right.jpg');
+  const fighterSprites = {
+    left: {
+      idle: loadChibiFighter('assets/ufc_left.jpg'),
+      punch: loadChibiFighter('assets/ufc_left_punch.jpg'),
+      kick: loadChibiFighter('assets/ufc_left_kick.jpg'),
+      hit: loadChibiFighter('assets/ufc_left_hit.jpg'),
+      block: loadChibiFighter('assets/ufc_left_block.jpg'),
+      win: loadChibiFighter('assets/ufc_left_win.jpg')
+    },
+    right: {
+      idle: loadChibiFighter('assets/ufc_right.jpg'),
+      punch: loadChibiFighter('assets/ufc_right_punch.jpg'),
+      kick: loadChibiFighter('assets/ufc_right_kick.jpg'),
+      hit: loadChibiFighter('assets/ufc_right_hit.jpg'),
+      block: null,
+      win: loadChibiFighter('assets/ufc_right_win.jpg')
+    }
+  };
+
+  let hitstopTimer = 0;
+
+  const pickPoseSprite = (f) => {
+    const bank = fighterSprites[f.side];
+    let key = 'idle';
+    if (f.anim === 'jab' || f.anim === 'hook' || f.anim === 'uppercut') key = 'punch';
+    else if (f.anim === 'kick') key = 'kick';
+    else if (f.anim === 'hit' || f.anim === 'ko') key = 'hit';
+    else if (f.anim === 'block') key = 'block';
+    else if (f.anim === 'win') key = 'win';
+
+    const desired = bank[key];
+    if (desired && desired.ready && (desired.canvas || desired.rawImg)) {
+      return { sprite: desired, poseKey: key };
+    }
+    return { sprite: bank.idle, poseKey: 'idle' };
+  };
 
   const drawFighter = (c, f, cw, ch, now) => {
-    const sprite = f.side === 'left' ? chibiLeft : chibiRight;
+    const { sprite, poseKey } = pickPoseSprite(f);
     const baseX = f.x * cw;
-    const baseY = ch * 0.84;
-    const size = Math.min(182, Math.max(124, cw * 0.31));
+    const baseY = ch * 0.81;
+    const size = Math.min(198, Math.max(132, cw * 0.33));
     const t = Math.min(1, f.animProgress);
     const swing = Math.sin(t * Math.PI);
 
-    // Squash & stretch + stance bounce
-    const idleBob = f.anim === 'ko' ? 0 : Math.sin(now * 0.007 + (f.side === 'left' ? 0 : 1.7)) * 3.5;
-    const jumpY = f.anim === 'win' ? -Math.abs(Math.sin(now * 0.011)) * 22 : 0;
-    let sx = 1 + Math.sin(now * 0.007) * 0.018;
-    let sy = 1 - Math.sin(now * 0.007) * 0.018;
+    // Squash & stretch + rhythmic fighting footwork bounce
+    const bouncePhase = f.side === 'left' ? 0 : 1.7;
+    const idleBob = f.anim === 'ko' ? 0 : Math.sin(now * 0.0085 + bouncePhase) * 4;
+    const idleSway = f.anim === 'ko' || f.anim === 'win' ? 0 : Math.cos(now * 0.0042 + bouncePhase) * 4.5;
+    const jumpY = f.anim === 'win' ? -Math.abs(Math.sin(now * 0.01)) * 18 : 0;
+    let sx = 1 + Math.sin(now * 0.0085 + bouncePhase) * 0.02;
+    let sy = 1 - Math.sin(now * 0.0085 + bouncePhase) * 0.02;
     let tilt = 0;
-    let offsetX = 0;
+    let offsetX = idleSway;
     let offsetY = idleBob + jumpY;
 
     if (f.anim === 'jab' || f.anim === 'hook' || f.anim === 'uppercut') {
-      offsetX = f.dir * swing * 32;
-      offsetY -= swing * (f.anim === 'uppercut' ? 16 : 5);
-      tilt = f.dir * swing * 0.16;
-      sx = 1 + swing * 0.14;
-      sy = 1 - swing * 0.08;
+      const reach = f.anim === 'hook' ? 40 : f.anim === 'uppercut' ? 36 : 32;
+      offsetX = f.dir * swing * reach;
+      offsetY = f.anim === 'uppercut' ? -swing * 18 : -swing * 4;
+      tilt = f.dir * swing * (f.anim === 'uppercut' ? 0.06 : 0.09);
+      sx = 1 + swing * 0.08;
+      sy = 1 - swing * 0.04;
     } else if (f.anim === 'kick') {
-      offsetX = f.dir * swing * 28;
-      offsetY -= swing * 18;
-      tilt = -f.dir * swing * 0.22;
-      sx = 1 + swing * 0.1;
+      offsetX = f.dir * swing * 32;
+      offsetY = -swing * 14;
+      tilt = -f.dir * swing * 0.07;
+      sx = 1 + swing * 0.07;
     } else if (f.anim === 'block') {
-      offsetY += 6;
-      sx = 1.07;
-      sy = 0.93;
+      offsetX = -f.dir * swing * 6;
+      offsetY = 6 * swing;
+      sx = 1.03;
+      sy = 0.96;
     } else if (f.anim === 'hit') {
-      offsetX = -f.dir * swing * 22;
-      tilt = -f.dir * swing * 0.26;
-      sx = 0.92;
-      sy = 1.08;
+      offsetX = -f.dir * swing * 28;
+      offsetY = -swing * 10;
+      tilt = -f.dir * swing * 0.14;
+      sx = 0.97;
+      sy = 1.04;
     }
 
     c.save();
     c.translate(baseX + offsetX, baseY + offsetY);
 
-    // Ground shadow
-    c.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    // Dynamic ground shadow
+    c.fillStyle = 'rgba(0, 0, 0, 0.58)';
     c.beginPath();
-    c.ellipse(0, 4 - offsetY * 0.4, f.anim === 'ko' ? size * 0.42 : size * 0.28, 8, 0, 0, Math.PI * 2);
+    c.ellipse(0, 4 - offsetY * 0.42, f.anim === 'ko' ? size * 0.44 : size * 0.29, 8.5, 0, 0, Math.PI * 2);
     c.fill();
 
-    // Victory golden aura
-    if (f.anim === 'win') {
-      const aura = c.createRadialGradient(0, -size * 0.45, 10, 0, -size * 0.45, size * 0.58);
-      aura.addColorStop(0, 'rgba(250, 204, 21, 0.35)');
-      aura.addColorStop(1, 'rgba(250, 204, 21, 0)');
-      c.fillStyle = aura;
-      c.beginPath();
-      c.arc(0, -size * 0.45, size * 0.58, 0, Math.PI * 2);
-      c.fill();
-    }
+    // Subtle fighter rim glow matching corner color
+    const rimCol = f.side === 'left' ? 'rgba(255, 71, 87, 0.18)' : 'rgba(59, 130, 246, 0.18)';
+    const rimGrad = c.createRadialGradient(0, -size * 0.45, 8, 0, -size * 0.45, size * 0.52);
+    rimGrad.addColorStop(0, f.anim === 'win' ? 'rgba(250, 204, 21, 0.38)' : rimCol);
+    rimGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = rimGrad;
+    c.beginPath();
+    c.arc(0, -size * 0.45, size * 0.52, 0, Math.PI * 2);
+    c.fill();
 
     // Pivot at feet
     c.save();
     if (f.anim === 'ko' || f.koFall > 0) {
-      c.translate(-f.dir * 18 * f.koFall, -8 * f.koFall);
+      c.translate(f.dir * 8 * f.koFall, -22 * f.koFall);
       c.rotate(-f.dir * f.koFall * (Math.PI / 2));
     } else {
       c.rotate(tilt);
@@ -2983,58 +3028,63 @@ function mountUFC(root, onBack) {
 
     const drawSource = sprite.canvas || sprite.rawImg;
     if (sprite.ready && drawSource) {
-      c.drawImage(drawSource, -size / 2, -size + 8, size, size);
+      c.drawImage(drawSource, -size / 2, -size + 10, size, size);
     }
 
-    // Hit white/red flash tint
+    // Crisp hit flash tint only during peak impact
     if (f.anim === 'hit' && swing > 0.35) {
-      c.fillStyle = 'rgba(255, 71, 87, 0.28)';
+      c.fillStyle = 'rgba(255, 255, 255, 0.22)';
       c.beginPath();
-      c.arc(0, -size * 0.5, size * 0.32, 0, Math.PI * 2);
+      c.arc(0, -size * 0.52, size * 0.28, 0, Math.PI * 2);
       c.fill();
     }
     c.restore();
 
-    // Slash / punch energy arc on attacks
-    if ((f.anim === 'jab' || f.anim === 'hook' || f.anim === 'uppercut' || f.anim === 'kick') && swing > 0.3) {
+    // Speed-line / smear arc aligned to extended fist or kicking foot
+    if ((f.anim === 'jab' || f.anim === 'hook' || f.anim === 'uppercut' || f.anim === 'kick') && swing > 0.28) {
       c.save();
       c.scale(f.dir, 1);
       c.strokeStyle = f.color;
-      c.lineWidth = 4.5;
+      c.lineWidth = poseKey === 'idle' ? 5 : 3.5;
       c.lineCap = 'round';
-      c.globalAlpha = 0.85 * swing;
+      c.globalAlpha = 0.78 * swing;
       c.shadowColor = f.color;
       c.shadowBlur = 12;
       c.beginPath();
-      c.arc(size * 0.24, -size * 0.46, size * 0.26, -0.85, 0.75);
+      if (f.anim === 'kick') {
+        c.arc(size * 0.24, -size * 0.42, size * 0.28, -0.55, 0.65);
+      } else {
+        c.moveTo(size * 0.08, -size * 0.54);
+        c.lineTo(size * 0.42, -size * 0.54 + (f.anim === 'uppercut' ? -18 : 0));
+      }
       c.stroke();
       c.restore();
     }
 
-    // Defensive energy shield when blocking
+    // Defensive shield arc when blocking
     if (f.anim === 'block' && swing > 0.2) {
       c.save();
       c.scale(f.dir, 1);
       c.strokeStyle = '#38BDF8';
       c.lineWidth = 4;
-      c.globalAlpha = 0.8 * swing;
+      c.globalAlpha = 0.85 * swing;
       c.shadowColor = '#38BDF8';
       c.shadowBlur = 14;
       c.beginPath();
-      c.arc(size * 0.16, -size * 0.48, size * 0.34, -0.95, 0.95);
+      c.arc(size * 0.14, -size * 0.52, size * 0.34, -0.9, 0.9);
       c.stroke();
       c.restore();
     }
 
     // Orbiting golden dizzy stars when knocked out
-    if (f.anim === 'ko' && f.koFall > 0.75) {
+    if (f.anim === 'ko' && f.koFall > 0.72) {
       for (let s = 0; s < 3; s++) {
         const a = now * 0.006 + (s * Math.PI * 2) / 3;
-        const sxPos = -f.dir * (size * 0.58) + Math.cos(a) * 18;
-        const syPos = -34 + Math.sin(a) * 7;
+        const sxPos = -f.dir * (size * 0.48) + Math.cos(a) * 18;
+        const syPos = -56 + Math.sin(a) * 7;
         c.fillStyle = '#FACC15';
         c.beginPath();
-        c.arc(sxPos, syPos, 3.8, 0, Math.PI * 2);
+        c.arc(sxPos, syPos, 4, 0, Math.PI * 2);
         c.fill();
       }
     }
@@ -3102,13 +3152,38 @@ function mountUFC(root, onBack) {
       c.stroke();
     }
 
-    // Top cage rail
+    // Top cage rail + New Year garland string lights
     c.strokeStyle = '#334155';
     c.lineWidth = 4;
     c.beginPath();
     c.moveTo(12, h * 0.28);
     c.lineTo(w - 12, h * 0.28);
     c.stroke();
+
+    // Festive garland wire across top of octagon
+    const bulbColors = ['#FDE047', '#4ADE80', '#FF5E6C', '#7DD3FC'];
+    c.strokeStyle = 'rgba(203, 213, 225, 0.32)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.moveTo(0, 14);
+    c.quadraticCurveTo(w / 2, 42, w, 14);
+    c.stroke();
+    for (let i = 1; i < 15; i++) {
+      const u = i / 15;
+      const bx = u * w;
+      const by = (1 - u) * (1 - u) * 14 + 2 * (1 - u) * u * 42 + u * u * 14;
+      const pulse = 0.6 + 0.4 * Math.sin(now * 0.004 + i * 1.1);
+      const col = bulbColors[i % bulbColors.length];
+      c.save();
+      c.globalAlpha = pulse;
+      c.fillStyle = col;
+      c.shadowColor = col;
+      c.shadowBlur = 10;
+      c.beginPath();
+      c.arc(bx, by + 3, 3.5, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
 
     // Octagon mat perspective trapezoid
     c.fillStyle = '#181E34';
@@ -3237,8 +3312,9 @@ function mountUFC(root, onBack) {
         def.hp = Math.max(0, def.hp - dmg);
         def.anim = isKo ? 'ko' : 'hit';
         def.animProgress = 0;
-        def.animDur = (isKo ? 0.7 : 0.38) * spd;
-        shakeMag = isKo ? 16 : dmg >= 22 ? 9 : 4;
+        def.animDur = (isKo ? 0.78 : 0.46) * spd;
+        shakeMag = isKo ? 18 : dmg >= 22 ? 10 : 5;
+        hitstopTimer = isKo ? 0.11 : dmg >= 22 ? 0.055 : 0.03;
         playSound(isKo ? 'ko' : 'punch');
         haptic(isKo ? 'heavy' : 'light');
 
@@ -3486,6 +3562,13 @@ function mountUFC(root, onBack) {
   const loop = (now) => {
     const dt = Math.min(0.05, (now - lastTs) / 1000);
     lastTs = now;
+
+    if (hitstopTimer > 0) {
+      hitstopTimer = Math.max(0, hitstopTimer - dt);
+      drawOctagon(now, 0);
+      rafId = requestAnimationFrame(loop);
+      return;
+    }
 
     [fLeft, fRight].forEach((f) => {
       if (f.anim === 'ko') {

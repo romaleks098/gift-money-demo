@@ -2,6 +2,7 @@ import { getState, subscribe, toggleTonConnect, toggleSound, haptic } from './st
 import { setSoundEnabled } from './sound.js';
 import { mountGame, cleanupActiveGame } from './games.js';
 import { renderSports, cleanupSports } from './sports.js';
+import { initSnow } from './snow.js';
 import {
   renderHub,
   renderCases,
@@ -162,6 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
   subscribe(updateTopBar);
 
   initLiveChat();
+  initSnow();
 
   document.getElementById('sound-toggle-btn')?.addEventListener('click', () => {
     const on = toggleSound();
