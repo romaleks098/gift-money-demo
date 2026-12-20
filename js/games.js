@@ -2852,12 +2852,13 @@ function mountUFC(root, onBack) {
     name: side === 'left' ? 'Амир «Орёл»' : 'Маркус «Тайсон»',
     dir: side === 'left' ? 1 : -1,
     homeX: side === 'left' ? 0.34 : 0.66,
+    targetX: side === 'left' ? 0.34 : 0.66,
     x: side === 'left' ? 0.34 : 0.66,
     hp: 100,
     stamina: 100,
     anim: 'idle',
     animProgress: 0,
-    animDur: 0.4,
+    animDur: 0.62,
     koFall: 0,
     color: side === 'left' ? '#FF4757' : '#3B82F6',
     skin: side === 'left' ? '#E5B293' : '#8D5524',
@@ -2961,44 +2962,73 @@ function mountUFC(root, onBack) {
     const t = Math.min(1, f.animProgress);
     const swing = Math.sin(t * Math.PI);
 
-    // Squash & stretch + rhythmic fighting footwork bounce
-    const bouncePhase = f.side === 'left' ? 0 : 1.7;
-    const idleBob = f.anim === 'ko' ? 0 : Math.sin(now * 0.0085 + bouncePhase) * 4;
-    const idleSway = f.anim === 'ko' || f.anim === 'win' ? 0 : Math.cos(now * 0.0042 + bouncePhase) * 4.5;
-    const jumpY = f.anim === 'win' ? -Math.abs(Math.sin(now * 0.01)) * 18 : 0;
-    let sx = 1 + Math.sin(now * 0.0085 + bouncePhase) * 0.02;
-    let sy = 1 - Math.sin(now * 0.0085 + bouncePhase) * 0.02;
-    let tilt = 0;
-    let offsetX = idleSway;
-    let offsetY = idleBob + jumpY;
+    // Grounded heavyweight breathing & subtle stance weight shift (no goofy bouncing/jumping)
+    const bouncePhase = f.side === 'left' ? 0 : 1.9;
+    const isMoving = Math.abs((f.targetX ?? f.homeX) - f.x) > 0.015;
+    const breath = Math.sin(now * 0.0028 + bouncePhase);
+    const footworkBob = f.anim === 'ko' || f.anim === 'win'
+      ? 0
+      : Math.sin(now * (isMoving ? 0.009 : 0.0044) + bouncePhase) * (isMoving ? 2.6 : 1.6);
+    const stanceSway = f.anim === 'ko' || f.anim === 'win'
+      ? 0
+      : Math.cos(now * 0.0024 + bouncePhase) * 2.5;
+    let sx = 1 + breath * 0.009;
+    let sy = 1 - breath * 0.011;
+    let tilt = f.anim === 'win' ? Math.sin(now * 0.0022) * 0.018 : 0;
+    let offsetX = stanceSway;
+    let offsetY = footworkBob;
+
+    // Smooth ease curve (hold slightly at apex of strike so punches/kicks read clearly)
+    const strikeCurve = Math.sin(Math.pow(t, 0.72) * Math.PI);
 
     if (f.anim === 'jab' || f.anim === 'hook' || f.anim === 'uppercut') {
-      const reach = f.anim === 'hook' ? 40 : f.anim === 'uppercut' ? 36 : 32;
-      offsetX = f.dir * swing * reach;
-      offsetY = f.anim === 'uppercut' ? -swing * 18 : -swing * 4;
-      tilt = f.dir * swing * (f.anim === 'uppercut' ? 0.06 : 0.09);
-      sx = 1 + swing * 0.08;
-      sy = 1 - swing * 0.04;
+      const reach = f.anim === 'hook' ? 22 : f.anim === 'uppercut' ? 18 : 16;
+      offsetX = f.dir * strikeCurve * reach;
+      offsetY = f.anim === 'uppercut' ? -strikeCurve * 7 : -strikeCurve * 2;
+      tilt = f.dir * strikeCurve * (f.anim === 'uppercut' ? 0.03 : 0.055);
+      sx = 1 + strikeCurve * 0.04;
+      sy = 1 - strikeCurve * 0.025;
     } else if (f.anim === 'kick') {
-      offsetX = f.dir * swing * 32;
-      offsetY = -swing * 14;
-      tilt = -f.dir * swing * 0.07;
-      sx = 1 + swing * 0.07;
+      offsetX = f.dir * strikeCurve * 16;
+      offsetY = -strikeCurve * 6;
+      tilt = -f.dir * strikeCurve * 0.045;
+      sx = 1 + strikeCurve * 0.035;
     } else if (f.anim === 'block') {
-      offsetX = -f.dir * swing * 6;
-      offsetY = 6 * swing;
-      sx = 1.03;
-      sy = 0.96;
+      offsetX = -f.dir * swing * 4;
+      offsetY = 3.5 * swing;
+      sx = 1.02;
+      sy = 0.975;
     } else if (f.anim === 'hit') {
-      offsetX = -f.dir * swing * 28;
-      offsetY = -swing * 10;
-      tilt = -f.dir * swing * 0.14;
-      sx = 0.97;
-      sy = 1.04;
+      offsetX = -f.dir * strikeCurve * 18;
+      offsetY = -strikeCurve * 4;
+      tilt = -f.dir * strikeCurve * 0.1;
+      sx = 0.985;
+      sy = 1.02;
+    } else if (f.anim === 'win') {
+      // Grounded proud champion stance — slow deep breathing only
+      sy = 1 + Math.sin(now * 0.0028) * 0.014;
+      sx = 1 - Math.sin(now * 0.0028) * 0.006;
+      offsetY = 0;
     }
 
     c.save();
     c.translate(baseX + offsetX, baseY + offsetY);
+
+    // Champion overhead spotlight beam (grounded victory drama, no jumping!)
+    if (f.anim === 'win') {
+      const beam = c.createLinearGradient(0, -ch * 0.85, 0, 12);
+      beam.addColorStop(0, 'rgba(253, 224, 71, 0.24)');
+      beam.addColorStop(0.65, 'rgba(253, 224, 71, 0.09)');
+      beam.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      c.fillStyle = beam;
+      c.beginPath();
+      c.moveTo(-42, -ch * 0.85);
+      c.lineTo(42, -ch * 0.85);
+      c.lineTo(size * 0.56, 12);
+      c.lineTo(-size * 0.56, 12);
+      c.closePath();
+      c.fill();
+    }
 
     // Dynamic ground shadow
     c.fillStyle = 'rgba(0, 0, 0, 0.58)';
@@ -3294,28 +3324,48 @@ function mountUFC(root, onBack) {
   };
 
   const triggerMove = (atk, def, moveType, dmg, blocked, isKo, text) => {
-    const spd = fastX2 ? 0.55 : 1;
-    atk.anim = moveType;
-    atk.animProgress = 0;
-    atk.animDur = 0.42 * spd;
-    atk.x = atk.side === 'left' ? 0.44 : 0.56;
-    def.x = def.side === 'left' ? 0.43 : 0.57;
+    const spd = fastX2 ? 0.56 : 1;
+    // Step smoothly into pocket before throwing the strike
+    atk.targetX = atk.side === 'left' ? 0.435 : 0.565;
+    def.targetX = def.side === 'left' ? 0.44 : 0.56;
+    commentText = text;
+    syncHudDom();
+    playSound('whoosh');
+
+    // Brief telegraph/step-in delay so the movement feels weighty & readable
+    later(() => {
+      atk.anim = moveType;
+      atk.animProgress = 0;
+      atk.animDur = (moveType === 'kick' ? 0.72 : moveType === 'uppercut' ? 0.68 : 0.6) * spd;
+    }, Math.round(130 * spd));
 
     later(() => {
       if (blocked) {
         def.anim = 'block';
         def.animProgress = 0;
-        def.animDur = 0.35 * spd;
-        playSound('tick');
-        callouts.push({ x: def.x, y: 0.42, txt: 'БЛОК!', col: '#60A5FA', life: 1, big: false });
+        def.animDur = 0.54 * spd;
+        def.targetX = def.side === 'left' ? 0.37 : 0.63;
+        playSound('block');
+        callouts.push({ x: def.x, y: 0.42, txt: 'БЛОК!', col: '#60A5FA', life: 1.1, big: false });
       } else {
         def.hp = Math.max(0, def.hp - dmg);
         def.anim = isKo ? 'ko' : 'hit';
         def.animProgress = 0;
-        def.animDur = (isKo ? 0.78 : 0.46) * spd;
-        shakeMag = isKo ? 18 : dmg >= 22 ? 10 : 5;
-        hitstopTimer = isKo ? 0.11 : dmg >= 22 ? 0.055 : 0.03;
-        playSound(isKo ? 'ko' : 'punch');
+        def.animDur = (isKo ? 1.1 : 0.64) * spd;
+        def.targetX = def.side === 'left'
+          ? (isKo ? 0.34 : 0.37)
+          : (isKo ? 0.66 : 0.63);
+        shakeMag = isKo ? 17 : dmg >= 20 ? 9 : 5;
+        hitstopTimer = isKo ? 0.13 : dmg >= 20 ? 0.06 : 0.035;
+
+        if (isKo) {
+          playSound('ko');
+          later(() => playSound('crowd'), Math.round(220 * spd));
+        } else if (moveType === 'kick') {
+          playSound('kick');
+        } else {
+          playSound('punch');
+        }
         haptic(isKo ? 'heavy' : 'light');
 
         shockwaves.push({
@@ -3325,14 +3375,14 @@ function mountUFC(root, onBack) {
           life: 1,
           col: isKo ? '#FACC15' : atk.color
         });
-        for (let i = 0; i < (isKo ? 22 : 10); i++) {
+        for (let i = 0; i < (isKo ? 24 : 11); i++) {
           const a = Math.random() * Math.PI * 2;
-          const sp = 0.15 + Math.random() * 0.45;
+          const sp = 0.14 + Math.random() * 0.42;
           sparks.push({
             x: def.x,
             y: 0.46,
             vx: Math.cos(a) * sp,
-            vy: Math.sin(a) * sp - 0.15,
+            vy: Math.sin(a) * sp - 0.14,
             r: isKo ? 3.8 : 2.5,
             life: 1,
             col: i % 2 ? '#FACC15' : atk.color
@@ -3341,16 +3391,23 @@ function mountUFC(root, onBack) {
         const moveNames = { jab: 'ДЖЕБ', hook: 'ХУК', uppercut: 'АППЕРКОТ', kick: 'ХАЙ-КИК' };
         callouts.push({
           x: def.x,
-          y: 0.38,
+          y: 0.36,
           txt: isKo ? `K.O.! -${dmg}` : `${moveNames[moveType] || 'УДАР'} -${dmg}`,
           col: isKo ? '#FACC15' : '#FFFFFF',
-          life: 1.2,
-          big: isKo || dmg >= 24
+          life: 1.35,
+          big: isKo || dmg >= 20
         });
       }
-      commentText = text;
       syncHudDom();
-    }, Math.round(140 * spd));
+    }, Math.round(280 * spd));
+
+    // Reset back out to fighting distance after exchange (unless KO)
+    if (!isKo) {
+      later(() => {
+        if (atk.anim !== 'ko' && atk.anim !== 'win') atk.targetX = atk.homeX;
+        if (def.anim !== 'ko' && def.anim !== 'win') def.targetX = def.homeX;
+      }, Math.round(760 * spd));
+    }
   };
 
   const renderStatic = () => {
@@ -3505,31 +3562,44 @@ function mountUFC(root, onBack) {
 
       const winner = Math.random() < 0.5 ? 'left' : 'right';
       const byKo = Math.random() < 0.72;
-      const spd = fastX2 ? 0.55 : 1;
+      const spd = fastX2 ? 0.56 : 1;
 
       const winF = winner === 'left' ? fLeft : fRight;
       const loseF = winner === 'left' ? fRight : fLeft;
 
-      later(() => triggerMove(fLeft, fRight, 'jab', 14, false, false, 'Амир открывает бой точным джебом!'), Math.round(450 * spd));
-      later(() => triggerMove(fRight, fLeft, 'kick', 18, false, false, 'Маркус отвечает жёстким мидл-киком!'), Math.round(1150 * spd));
-      later(() => triggerMove(loseF, winF, 'hook', 0, true, false, `${winF.name} ставит жёсткий блок перчатками!`), Math.round(1850 * spd));
-      later(() => triggerMove(winF, loseF, 'hook', 24, false, false, `${winF.name} пробивает плотный левый хук!`), Math.round(2550 * spd));
+      // Fighters smoothly circle in closer after the opening bell
+      later(() => {
+        fLeft.targetX = 0.38;
+        fRight.targetX = 0.62;
+      }, Math.round(350 * spd));
+
+      later(() => triggerMove(fLeft, fRight, 'jab', 12, false, false, 'Амир открывает раунд точным джебом!'), Math.round(1100 * spd));
+      later(() => triggerMove(fRight, fLeft, 'kick', 16, false, false, 'Маркус отвечает жёстким хай-киком!'), Math.round(2550 * spd));
+      later(() => triggerMove(loseF, winF, 'hook', 0, true, false, `${winF.name} уверенно закрывается в блоке!`), Math.round(4050 * spd));
+      later(() => triggerMove(winF, loseF, 'hook', 21, false, false, `${winF.name} пробивает плотный хук в голову!`), Math.round(5450 * spd));
+      later(() => triggerMove(loseF, winF, 'jab', 11, false, false, `${loseF.name} пытается вернуться с контратакой!`), Math.round(6850 * spd));
       later(() => {
         if (byKo) {
-          triggerMove(winF, loseF, 'uppercut', 64, false, true, `НОКАУТ! ${winF.name} укладывает соперника апперкотом!`);
+          triggerMove(winF, loseF, 'uppercut', 62, false, true, `НОКАУТ! ${winF.name} укладывает соперника сокрушительным ударом!`);
         } else {
-          triggerMove(winF, loseF, 'jab', 26, false, false, `${winF.name} доминирует в концовке раунда!`);
+          triggerMove(winF, loseF, 'kick', 22, false, false, `${winF.name} забирает концовку раунда хай-киком!`);
         }
-      }, Math.round(3250 * spd));
+      }, Math.round(8250 * spd));
 
       later(() => {
         fighting = false;
         winF.anim = 'win';
+        winF.targetX = winF.side === 'left' ? 0.42 : 0.58;
+        if (!byKo) {
+          loseF.targetX = loseF.side === 'left' ? 0.28 : 0.72;
+          playSound('bell');
+          later(() => playSound('crowd'), 180);
+        }
         for (let i = 0; i < 42; i++) {
           confetti.push({
             x: Math.random(),
             y: -0.1 - Math.random() * 0.4,
-            vy: 0.25 + Math.random() * 0.25,
+            vy: 0.16 + Math.random() * 0.18,
             col: ['#FACC15', '#6366F1', '#22C55E', '#FF4757'][i % 4]
           });
         }
@@ -3553,7 +3623,7 @@ function mountUFC(root, onBack) {
           showToast(commentText, 'error');
         }
         renderStatic();
-      }, Math.round(4150 * spd));
+      }, Math.round(9950 * spd));
     };
   };
 
@@ -3572,16 +3642,17 @@ function mountUFC(root, onBack) {
 
     [fLeft, fRight].forEach((f) => {
       if (f.anim === 'ko') {
-        f.koFall = Math.min(1, f.koFall + dt * 2.8);
+        f.koFall = Math.min(1, f.koFall + dt * 2.1);
       } else if (f.anim !== 'idle' && f.anim !== 'win') {
-        f.animProgress += dt / Math.max(0.15, f.animDur);
+        f.animProgress += dt / Math.max(0.2, f.animDur);
         if (f.animProgress >= 1) {
           f.anim = 'idle';
           f.animProgress = 0;
         }
       }
-      // Smoothly return fighters to home stance
-      f.x += (f.homeX - f.x) * Math.min(1, dt * 6);
+      // Smooth damped footwork glide toward targetX (no teleport snapping)
+      const dest = f.targetX ?? f.homeX;
+      f.x += (dest - f.x) * Math.min(1, dt * 5.2);
     });
 
     drawOctagon(now, dt);
