@@ -1,4 +1,4 @@
-import { getGiftById } from './catalog.js';
+import { getGiftById } from './catalog.js?v=20261220g';
 
 export function tgStarSvg(size = 18) {
   return `<img class="tg-star-svg" src="assets/currencies/star.svg" width="${size}" height="${size}" alt="★" style="width:${size}px;height:${size}px;object-fit:contain;vertical-align:-0.18em;display:inline-block" />`;

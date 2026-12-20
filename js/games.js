@@ -1,6 +1,6 @@
-import { GIFTS, CASES, getGiftById } from './catalog.js';
+import { GIFTS, CASES, getGiftById } from './catalog.js?v=20261220g';
 import { UI_ICONS, GAME_SPRITES, STORM_SVGS, tgStarSvg, spriteToImage, giftSvg } from './icons.js';
-import { playSound, isSoundEnabled } from './sound.js?v=20261220f';
+import { playSound, isSoundEnabled } from './sound.js?v=20261220g';
 import {
   TON_RATE,
   getState,
@@ -14,7 +14,7 @@ import {
   generateFairHash,
   showToast,
   haptic
-} from './state.js';
+} from './state.js?v=20261220g';
 
 let activeCleanup = null;
 

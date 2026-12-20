@@ -1,6 +1,6 @@
-import { GIFTS, GAMES, CASES, LIVE_DROPS_INIT, TASKS, LEADERBOARD, getGiftById } from './catalog.js';
+import { GIFTS, GAMES, CASES, LIVE_DROPS_INIT, TASKS, LEADERBOARD, getGiftById } from './catalog.js?v=20261220g';
 import { UI_ICONS, giftSvg, tgStarSvg } from './icons.js';
-import { playSound } from './sound.js?v=20261220f';
+import { playSound } from './sound.js?v=20261220g';
 import {
   TON_RATE,
   FREE_CASE_REQUIRED_REFS,
@@ -20,7 +20,7 @@ import {
   saveState,
   showToast,
   haptic
-} from './state.js';
+} from './state.js?v=20261220g';
 
 function closeModal() {
   const modalRoot = document.getElementById('modal-root');

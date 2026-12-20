@@ -8,9 +8,9 @@ import {
   refreshFxRates,
   formatBalanceInCurrency,
   haptic
-} from './state.js';
-import { setSoundEnabled } from './sound.js?v=20261220f';
-import { mountGame, cleanupActiveGame } from './games.js?v=20261220f';
+} from './state.js?v=20261220g';
+import { setSoundEnabled } from './sound.js?v=20261220g';
+import { mountGame, cleanupActiveGame } from './games.js?v=20261220g';
 import { renderSports, cleanupSports } from './sports.js';
 import { initSnow } from './snow.js';
 import {
@@ -22,7 +22,7 @@ import {
   renderProfile,
   openCashierModal,
   initLiveChat
-} from './views.js';
+} from './views.js?v=20261220g';
 
 let currentTab = 'hub';
 let currentGame = null;

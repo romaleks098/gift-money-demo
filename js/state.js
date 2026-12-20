@@ -1,5 +1,5 @@
-import { getGiftById } from './catalog.js';
-import { playSound, setSoundEnabled } from './sound.js?v=20261220f';
+import { getGiftById } from './catalog.js?v=20261220g';
+import { playSound, setSoundEnabled } from './sound.js?v=20261220g';
 
 const STORAGE_KEY = 'gift_money_state_v1';
 export const TON_RATE = 180;
