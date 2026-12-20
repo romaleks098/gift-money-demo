@@ -1,5 +1,6 @@
-import { getGiftById } from './catalog.js?v=20261220g';
-import { playSound, setSoundEnabled } from './sound.js?v=20261220g';
+import { getGiftById } from './catalog.js?v=20261220h';
+import { playSound, setSoundEnabled } from './sound.js?v=20261220h';
+import { getAdminConfig } from './admin.js?v=20261220h';
 
 const STORAGE_KEY = 'gift_money_state_v1';
 export const TON_RATE = 180;
@@ -31,7 +32,15 @@ try {
 }
 
 export function getFxRates() {
-  return fxRates;
+  const adm = getAdminConfig();
+  const starUsd = Number(adm.starUsd) > 0 ? Number(adm.starUsd) : STAR_USD;
+  const tonOv = Number(adm.tonUsdOverride) > 0 ? Number(adm.tonUsdOverride) : 0;
+  return {
+    ...fxRates,
+    starUsd,
+    tonUsd: tonOv || fxRates.tonUsd,
+    gramUsd: tonOv || fxRates.gramUsd
+  };
 }
 
 export async function refreshFxRates() {
@@ -58,16 +67,17 @@ export async function refreshFxRates() {
 }
 
 export function formatBalanceInCurrency(stars, cur) {
-  const usd = (Number(stars) || 0) * fxRates.starUsd;
+  const rates = getFxRates();
+  const usd = (Number(stars) || 0) * rates.starUsd;
   switch (cur) {
     case 'ton':
     case 'gram': {
-      const rate = cur === 'gram' ? fxRates.gramUsd : fxRates.tonUsd;
+      const rate = cur === 'gram' ? rates.gramUsd : rates.tonUsd;
       const v = usd / rate;
       return v >= 100 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(3);
     }
     case 'usdt': {
-      const v = usd / (fxRates.usdtUsd || 1);
+      const v = usd / (rates.usdtUsd || 1);
       return v >= 100 ? v.toFixed(1) : v.toFixed(2);
     }
     case 'stars':
@@ -162,7 +172,7 @@ function loadState() {
       withdrawals: Array.isArray(parsed.withdrawals) ? parsed.withdrawals : [],
       freeCaseCooldowns: parsed.freeCaseCooldowns && typeof parsed.freeCaseCooldowns === 'object' ? parsed.freeCaseCooldowns : {},
       referrals: {
-        qualifiedCount: Math.max(0, Math.min(FREE_CASE_REQUIRED_REFS, Number(parsed.referrals?.qualifiedCount) || 0)),
+        qualifiedCount: Math.max(0, Number(parsed.referrals?.qualifiedCount) || 0),
         invited: Array.isArray(parsed.referrals?.invited) ? parsed.referrals.invited : []
       },
       sportsBets: Array.isArray(parsed.sportsBets) ? parsed.sportsBets : [],
@@ -289,7 +299,21 @@ export function spendStars(amount, reason = '') {
 }
 
 export function placeBet(starsAmount, gameName = 'Игра') {
-  const val = Math.max(1, Math.round(Number(starsAmount) || 0));
+  const adm = getAdminConfig();
+  const minB = Math.max(1, Math.floor(Number(adm.minBet) || 1));
+  const maxB = Math.max(minB, Math.floor(Number(adm.maxBet) || 50000));
+  const rawVal = Math.max(1, Math.round(Number(starsAmount) || 0));
+  if (rawVal < minB) {
+    showToast(`Минимальная ставка: ${minB} ★`, 'error');
+    haptic('error');
+    return { ok: false, stakeStars: rawVal };
+  }
+  if (rawVal > maxB) {
+    showToast(`Максимальная ставка: ${maxB.toLocaleString('ru-RU')} ★`, 'error');
+    haptic('error');
+    return { ok: false, stakeStars: rawVal };
+  }
+  const val = rawVal;
   if (state.betCurrency === 'ton') {
     const tonCost = Number((val / TON_RATE).toFixed(4));
     if (state.ton >= tonCost && tonCost > 0) {
@@ -338,12 +362,17 @@ export function recordBetResult(gameName, stakeStars, payoutStars, mult = 0) {
   }
 }
 
+export function getRequiredRefs() {
+  const n = Number(getAdminConfig()?.freeCaseRequiredRefs);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : FREE_CASE_REQUIRED_REFS;
+}
+
 export function getQualifiedRefCount() {
-  return Math.max(0, Math.min(FREE_CASE_REQUIRED_REFS, Number(state.referrals?.qualifiedCount) || 0));
+  return Math.max(0, Number(state.referrals?.qualifiedCount) || 0);
 }
 
 export function isFreeGiftLocked(item) {
-  return Boolean(item && item.fromFreeCase && getQualifiedRefCount() < FREE_CASE_REQUIRED_REFS);
+  return Boolean(item && item.fromFreeCase && getQualifiedRefCount() < getRequiredRefs());
 }
 
 export function getReferralLink() {
@@ -351,19 +380,33 @@ export function getReferralLink() {
 }
 
 export function addDemoQualifiedReferral() {
+  const req = getRequiredRefs();
   if (!state.referrals) state.referrals = { qualifiedCount: 0, invited: [] };
-  if (state.referrals.qualifiedCount >= FREE_CASE_REQUIRED_REFS) return false;
+  if (state.referrals.qualifiedCount >= req) return false;
   state.referrals.qualifiedCount += 1;
   const idx = state.referrals.qualifiedCount;
   state.referrals.invited.push({
     name: `Демо-друг #${idx}`,
     openedCase: true,
-    refsDone: FREE_CASE_REQUIRED_REFS,
+    refsDone: req,
     ts: Date.now()
   });
-  addHistory(`Реферал выполнен (${idx}/${FREE_CASE_REQUIRED_REFS}): Демо-друг #${idx}`, '✓');
+  addHistory(`Реферал выполнен (${idx}/${req}): Демо-друг #${idx}`, '✓');
   saveState();
   return true;
+}
+
+export function updateWithdrawalStatus(id, status) {
+  const req = state.withdrawals.find((w) => w.id === id);
+  if (!req) return false;
+  req.status = status;
+  addHistory(`Статус заявки #${id}: ${status}`, status);
+  saveState();
+  return true;
+}
+
+export function resetDemoAccount() {
+  resetDemoState();
 }
 
 export function addGift(giftId, reason = 'Получен подарок', meta = {}) {

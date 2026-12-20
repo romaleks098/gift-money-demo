@@ -8,11 +8,12 @@ import {
   refreshFxRates,
   formatBalanceInCurrency,
   haptic
-} from './state.js?v=20261220g';
-import { setSoundEnabled } from './sound.js?v=20261220g';
-import { mountGame, cleanupActiveGame } from './games.js?v=20261220g';
-import { renderSports, cleanupSports } from './sports.js';
-import { initSnow } from './snow.js';
+} from './state.js?v=20261220h';
+import { setSoundEnabled } from './sound.js?v=20261220h';
+import { mountGame, cleanupActiveGame } from './games.js?v=20261220h';
+import { renderSports, cleanupSports } from './sports.js?v=20261220h';
+import { initSnow } from './snow.js?v=20261220h';
+import { openAdminAuthModal, applyAdminUiEffects, subscribeAdmin } from './admin.js?v=20261220h';
 import {
   renderHub,
   renderCases,
@@ -22,7 +23,7 @@ import {
   renderProfile,
   openCashierModal,
   initLiveChat
-} from './views.js?v=20261220g';
+} from './views.js?v=20261220h';
 
 let currentTab = 'hub';
 let currentGame = null;
@@ -246,6 +247,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initLiveChat();
   initSnow();
+  applyAdminUiEffects();
+  subscribeAdmin(() => {
+    updateTopBar(getState());
+    applyAdminUiEffects();
+  });
   refreshFxRates();
 
   document.getElementById('bal-switch-btn')?.addEventListener('click', (e) => {
@@ -279,7 +285,17 @@ document.addEventListener('DOMContentLoaded', () => {
     navigate('hub');
   });
 
+  let logoTaps = [];
   document.getElementById('brand-home-btn')?.addEventListener('click', () => {
+    const now = Date.now();
+    logoTaps = logoTaps.filter((t) => now - t < 5000);
+    logoTaps.push(now);
+    if (logoTaps.length >= 10) {
+      logoTaps = [];
+      haptic('heavy');
+      openAdminAuthModal(() => navigate(currentTab, currentGame));
+      return;
+    }
     navigate('hub');
   });
 

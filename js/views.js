@@ -1,6 +1,7 @@
-import { GIFTS, GAMES, CASES, LIVE_DROPS_INIT, TASKS, LEADERBOARD, getGiftById } from './catalog.js?v=20261220g';
+import { GIFTS, GAMES, CASES, LIVE_DROPS_INIT, TASKS, LEADERBOARD, getGiftById } from './catalog.js?v=20261220h';
 import { UI_ICONS, giftSvg, tgStarSvg } from './icons.js';
-import { playSound } from './sound.js?v=20261220g';
+import { playSound } from './sound.js?v=20261220h';
+import { getAdminConfig, updateAdminConfig } from './admin.js?v=20261220h';
 import {
   TON_RATE,
   FREE_CASE_REQUIRED_REFS,
@@ -11,6 +12,7 @@ import {
   removeGift,
   addWithdrawal,
   addBalanceWithdrawal,
+  getRequiredRefs,
   getQualifiedRefCount,
   isFreeGiftLocked,
   getReferralLink,
@@ -20,7 +22,7 @@ import {
   saveState,
   showToast,
   haptic
-} from './state.js?v=20261220g';
+} from './state.js?v=20261220h';
 
 function closeModal() {
   const modalRoot = document.getElementById('modal-root');
@@ -236,6 +238,11 @@ function startStripTicker(stripEl, markerEl, onTickExtra = null) {
    HUB (RUBUP PROMO + LIVE + GAMES)
    =========================== */
 export function renderHub(root, onOpenGame, onNavigateTab) {
+  const admUi = getAdminConfig().ui || {};
+  const disabledSet = new Set(admUi.disabledGames || []);
+  const visibleGames = GAMES.filter((g) => !disabledSet.has(g.id));
+  const heroTitle = admUi.heroTitle ? escapeHtml(admUi.heroTitle) : 'ЗИМНИЙ<br/>ТУРНИР';
+  const heroSub = admUi.heroSub ? escapeHtml(admUi.heroSub) : '3 000 NFT на 3 млн ★';
   const pepeImg = getGiftById('plush_pepe').image;
   const peachImg = getGiftById('precious_peach').image;
   const capImg = getGiftById('durovs_cap').image;
@@ -245,8 +252,8 @@ export function renderHub(root, onOpenGame, onNavigateTab) {
       <section class="promo-grid">
         <div class="promo-hero">
           <div class="promo-hero-content">
-            <div class="promo-hero-title">ЗИМНИЙ<br/>ТУРНИР</div>
-            <div class="promo-hero-sub">3 000 NFT на 3 млн ★</div>
+            <div class="promo-hero-title">${heroTitle}</div>
+            <div class="promo-hero-sub">${heroSub}</div>
             <div class="promo-hero-date">Призовой фонд активен</div>
             <button type="button" class="promo-cta-btn" id="hero-tourney-btn">К турниру ›</button>
           </div>
@@ -274,18 +281,22 @@ export function renderHub(root, onOpenGame, onNavigateTab) {
         </div>
       </section>
 
-      <div class="rubup-live-row">
-        <span class="rubup-live-badge"><span class="live-dot"></span> LIVE</span>
-        <div class="rubup-live-strip" id="hub-live-strip">${renderLiveCapsulesHtml()}</div>
-      </div>
+      ${
+        admUi.showLiveDrops !== false
+          ? `<div class="rubup-live-row">
+              <span class="rubup-live-badge"><span class="live-dot"></span> LIVE</span>
+              <div class="rubup-live-strip" id="hub-live-strip">${renderLiveCapsulesHtml()}</div>
+            </div>`
+          : ''
+      }
 
       <div class="section-header" style="margin-top:6px">
         <div class="section-title">Игры</div>
-        <span class="muted">${GAMES.length} режимов</span>
+        <span class="muted">${visibleGames.length} режимов</span>
       </div>
 
       <div class="rubup-games-grid">
-        ${GAMES.map((g) => {
+        ${visibleGames.map((g) => {
           const artHtml = g.image
             ? `<img class="game-card-img" src="${g.image}" alt="${g.title}" loading="lazy" />`
             : `<div class="sport-hub-art" aria-hidden="true">
@@ -384,12 +395,18 @@ function formatCountdown(ms) {
 
 export function renderCases(root, onOpenGame = null) {
   const s = getState();
+  const adm = getAdminConfig();
+  const cdMs = Math.max(0, Number(adm.freeCaseCooldownMin ?? 60) * 60000);
+  const ovs = adm.cases?.overrides || {};
+  const effCases = CASES.filter((c) => ovs[c.id]?.enabled !== false).map((c) =>
+    ovs[c.id]?.price !== undefined ? { ...c, price: Number(ovs[c.id].price) } : c
+  );
   const getFreeRem = (c) => {
     const cdStart = (s.freeCaseCooldowns && s.freeCaseCooldowns[c.id]) || 0;
-    return Math.max(0, cdStart + (c.cooldownMs || 3600000) - Date.now());
+    return Math.max(0, cdStart + cdMs - Date.now());
   };
 
-  let filtered = CASES.filter((c) => {
+  let filtered = effCases.filter((c) => {
     if (casesCat !== 'all' && c.category !== casesCat && !(c.tags || []).includes(casesCat)) {
       return false;
     }
@@ -514,7 +531,7 @@ export function renderCases(root, onOpenGame = null) {
       const box = CASES.find((x) => x.id === el.dataset.freeCid);
       if (!box || box.price !== 0) return;
       const cdStart = (curS.freeCaseCooldowns && curS.freeCaseCooldowns[box.id]) || 0;
-      const rem = Math.max(0, cdStart + (box.cooldownMs || 3600000) - Date.now());
+      const rem = Math.max(0, cdStart + cdMs - Date.now());
       el.textContent = rem > 0 ? formatCountdown(rem) : 'Бесплатно';
       el.parentElement?.classList.toggle('cooldown', rem > 0);
     });
@@ -523,9 +540,10 @@ export function renderCases(root, onOpenGame = null) {
 
 export function getDropProbabilities(dropGifts, casePrice = 100) {
   const ref = Math.max(25, casePrice || 40);
+  const expCfg = Math.max(0.5, Number(getAdminConfig().cases?.expensiveExp) || 1.38);
   const raw = dropGifts.map((g) => {
     const ratio = g.stars / ref;
-    const exp = ratio > 1.8 ? 1.38 : ratio > 1.0 ? 1.15 : 0.72;
+    const exp = ratio > 1.8 ? expCfg : ratio > 1.0 ? Math.max(0.5, expCfg - 0.23) : 0.72;
     return { gift: g, weight: 1 / Math.pow(Math.max(5, g.stars), exp) };
   });
   const totalW = raw.reduce((acc, x) => acc + x.weight, 0);
@@ -582,6 +600,11 @@ function openCaseInfoModal(caseId) {
 }
 
 export function pickWeightedGift(dropGifts, casePrice = 100) {
+  const forcedId = getAdminConfig().cases?.forceDropId;
+  if (forcedId) {
+    updateAdminConfig({ cases: { forceDropId: '' } });
+    return getGiftById(forcedId);
+  }
   const probs = getDropProbabilities(dropGifts, casePrice);
   const totalW = probs.reduce((a, b) => a + b.weight, 0);
   let r = Math.random() * totalW;
@@ -593,13 +616,16 @@ export function pickWeightedGift(dropGifts, casePrice = 100) {
 }
 
 function openCaseModal(caseId, onDone) {
-  const box = CASES.find((c) => c.id === caseId);
-  if (!box) return;
+  const baseBox = CASES.find((c) => c.id === caseId);
+  if (!baseBox) return;
+  const ov = getAdminConfig().cases?.overrides?.[caseId];
+  const box = ov?.price !== undefined ? { ...baseBox, price: Number(ov.price) } : baseBox;
   const s = getState();
 
   if (box.price === 0) {
+    const cdMs = Math.max(0, Number(getAdminConfig().freeCaseCooldownMin ?? 60) * 60000);
     const cdStart = (s.freeCaseCooldowns && s.freeCaseCooldowns[box.id]) || 0;
-    const left = cdStart + (box.cooldownMs || 3600000) - Date.now();
+    const left = cdStart + cdMs - Date.now();
     if (left > 0) {
       showToast(`Кейс «${box.name}» будет доступен через ${formatCountdown(left)}`, 'error');
       return;
@@ -868,7 +894,7 @@ function openCaseModal(caseId, onDone) {
       const totalVal = results.reduce((acc, g) => acc + g.stars, 0);
       const hasNfts = results.some((g) => !g.isStars);
       const curRefCount = getQualifiedRefCount();
-      const freeLockedNow = isFree && curRefCount < FREE_CASE_REQUIRED_REFS;
+      const freeLockedNow = isFree && curRefCount < getRequiredRefs();
       haptic('success');
       playSound(totalVal >= 1000 ? 'bigwin' : 'win');
 
@@ -876,10 +902,10 @@ function openCaseModal(caseId, onDone) {
         ? `<div class="ref-gate-box compact">
             <div class="row-between" style="gap:8px;margin-bottom:6px">
               <strong style="font-size:12.5px;color:#FDE047">🔒 Условие вывода бесплатного приза</strong>
-              <span class="ref-prog-pill">${curRefCount} / ${FREE_CASE_REQUIRED_REFS}</span>
+              <span class="ref-prog-pill">${curRefCount} / ${getRequiredRefs()}</span>
             </div>
             <div class="ref-gate-txt">
-              Чтобы вывести этот подарок на аккаунт, пригласите <strong>${FREE_CASE_REQUIRED_REFS} друзей</strong> по своей реф-ссылке: каждый должен зайти, открыть бесплатный кейс и также пригласить ${FREE_CASE_REQUIRED_REFS} друзей.
+              Чтобы вывести этот подарок на аккаунт, пригласите <strong>${getRequiredRefs()} друзей</strong> по своей реф-ссылке: каждый должен зайти, открыть бесплатный кейс и также пригласить ${getRequiredRefs()} друзей.
             </div>
           </div>`
         : '';
@@ -1118,7 +1144,8 @@ function openWithdrawModal(item, gift, onDone) {
     const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${shareText}`;
 
     if (locked) {
-      const pct = Math.round((refCount / FREE_CASE_REQUIRED_REFS) * 100);
+      const reqRefs = Math.max(1, getRequiredRefs());
+      const pct = Math.min(100, Math.round((refCount / reqRefs) * 100));
       modalRoot.innerHTML = `
         <div class="modal-backdrop" id="wd-backdrop">
           <div class="modal-sheet">
@@ -1135,11 +1162,11 @@ function openWithdrawModal(item, gift, onDone) {
 
             <div class="ref-gate-box" style="margin-bottom:12px">
               <div class="row-between" style="margin-bottom:6px">
-                <strong style="font-size:13.5px;color:#FDE047">🔒 Пригласите ${FREE_CASE_REQUIRED_REFS} друзей</strong>
-                <span class="ref-prog-pill">${refCount} / ${FREE_CASE_REQUIRED_REFS}</span>
+                <strong style="font-size:13.5px;color:#FDE047">🔒 Пригласите ${reqRefs} друзей</strong>
+                <span class="ref-prog-pill">${refCount} / ${reqRefs}</span>
               </div>
               <div class="ref-gate-txt" style="margin-bottom:10px">
-                Подарок выпал из бесплатного кейса. Чтобы вывести его на свой Telegram-аккаунт, пригласите <strong>${FREE_CASE_REQUIRED_REFS} друзей</strong> по вашей ссылке — каждый друг должен зайти, открыть бесплатный кейс и также пригласить ${FREE_CASE_REQUIRED_REFS} друзей.
+                Подарок выпал из бесплатного кейса. Чтобы вывести его на свой Telegram-аккаунт, пригласите <strong>${reqRefs} друзей</strong> по вашей ссылке — каждый друг должен зайти, открыть бесплатный кейс и также пригласить ${reqRefs} друзей.
               </div>
 
               <div class="ref-prog-bar">
@@ -1147,7 +1174,7 @@ function openWithdrawModal(item, gift, onDone) {
               </div>
 
               <div class="ref-slots-row">
-                ${Array.from({ length: FREE_CASE_REQUIRED_REFS })
+                ${Array.from({ length: Math.min(8, reqRefs) })
                   .map((_, i) => {
                     const done = i < refCount;
                     return `<div class="ref-slot ${done ? 'done' : ''}">
@@ -1169,7 +1196,7 @@ function openWithdrawModal(item, gift, onDone) {
               </div>
             </div>
 
-            <button type="button" class="btn-secondary" disabled style="width:100%">Вывод заблокирован (${refCount}/${FREE_CASE_REQUIRED_REFS} друзей)</button>
+            <button type="button" class="btn-secondary" disabled style="width:100%">Вывод заблокирован (${refCount}/${reqRefs} друзей)</button>
           </div>
         </div>
       `;
@@ -1192,7 +1219,8 @@ function openWithdrawModal(item, gift, onDone) {
         playSound('gem');
         haptic('success');
         const nextCount = getQualifiedRefCount();
-        showToast(nextCount >= FREE_CASE_REQUIRED_REFS ? '5/5 друзей выполнено! Вывод разблокирован 🎉' : `Демо-друг засчитан (${nextCount}/${FREE_CASE_REQUIRED_REFS})`);
+        const reqNow = getRequiredRefs();
+        showToast(nextCount >= reqNow ? `${reqNow}/${reqNow} друзей выполнено! Вывод разблокирован 🎉` : `Демо-друг засчитан (${nextCount}/${reqNow})`);
         if (onDone) onDone();
         renderWd();
       };
@@ -1325,7 +1353,7 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
                   <div class="gift-card ${locked ? 'is-ref-locked' : ''}">
                     <div class="row-between" style="width:100%">
                       <span class="rarity-tag rarity-${g.rarity}">${g.rarity}</span>
-                      ${locked ? `<span class="ref-lock-badge">🔒 ${refCnt}/${FREE_CASE_REQUIRED_REFS}</span>` : g.nft ? '<span class="nft-badge">TG NFT</span>' : g.isTgStarGift ? '<span class="nft-badge">TG Gift</span>' : ''}
+                      ${locked ? `<span class="ref-lock-badge">🔒 ${refCnt}/${getRequiredRefs()}</span>` : g.nft ? '<span class="nft-badge">TG NFT</span>' : g.isTgStarGift ? '<span class="nft-badge">TG Gift</span>' : ''}
                     </div>
                     <div class="gift-emoji-box rarity-glow-${g.rarity}">${giftSvg(g.id, 78)}</div>
                     <strong style="font-size:14px">${escapeHtml(g.name)}</strong>
@@ -1335,7 +1363,7 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
                       <button type="button" class="quick-bet-btn inv-upg" data-uid="${item.uid}" ${locked ? 'disabled title="Приз из бесплатного кейса"' : ''}>Апгрейд</button>
                     </div>
                     <button type="button" class="btn-secondary inv-withdraw ${locked ? 'locked-wd' : ''}" data-uid="${item.uid}" style="padding:8px;font-size:12px">
-                      ${locked ? `🔒 Условия (${refCnt}/${FREE_CASE_REQUIRED_REFS})` : 'Вывести в TG'}
+                      ${locked ? `🔒 Условия (${refCnt}/${getRequiredRefs()})` : 'Вывести в TG'}
                     </button>
                   </div>
                 `;
@@ -1369,7 +1397,7 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
     sellAllBtn.onclick = () => {
       const sellable = s.inventory.filter((i) => !isFreeGiftLocked(i));
       if (sellable.length === 0) {
-        showToast(`Призы из бесплатных кейсов ждут ${FREE_CASE_REQUIRED_REFS} друзей`, 'error');
+        showToast(`Призы из бесплатных кейсов ждут ${getRequiredRefs()} друзей`, 'error');
         return;
       }
       const sum = sellable.reduce((acc, i) => acc + getGiftById(i.giftId).stars, 0);
@@ -1387,7 +1415,7 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
     btn.onclick = () => {
       const item = s.inventory.find((i) => i.uid === btn.dataset.uid);
       if (!item || isFreeGiftLocked(item)) {
-        showToast(`Сначала пригласите ${FREE_CASE_REQUIRED_REFS} друзей для разблокировки приза`, 'error');
+        showToast(`Сначала пригласите ${getRequiredRefs()} друзей для разблокировки приза`, 'error');
         return;
       }
       const removed = removeGift(btn.dataset.uid);
@@ -1405,7 +1433,7 @@ export function renderInventory(root, onOpenCases, onOpenUpgrade) {
     btn.onclick = () => {
       const item = s.inventory.find((i) => i.uid === btn.dataset.uid);
       if (isFreeGiftLocked(item)) {
-        showToast(`Сначала пригласите ${FREE_CASE_REQUIRED_REFS} друзей для разблокировки приза`, 'error');
+        showToast(`Сначала пригласите ${getRequiredRefs()} друзей для разблокировки приза`, 'error');
         return;
       }
       playSound('click');
@@ -1476,13 +1504,13 @@ export function renderEarn(root, onNavigateTab = null) {
     <div class="panel-card">
       <div class="row-between" style="margin-bottom:6px">
         <strong class="inline-flex-ic">${UI_ICONS.users} Реферальная программа</strong>
-        <span class="ref-prog-pill">${getQualifiedRefCount()} / ${FREE_CASE_REQUIRED_REFS}</span>
+        <span class="ref-prog-pill">${getQualifiedRefCount()} / ${getRequiredRefs()}</span>
       </div>
       <div class="muted" style="margin-bottom:10px">
-        Пригласите <strong>${FREE_CASE_REQUIRED_REFS} друзей</strong> по вашей ссылке (каждый должен открыть бесплатный кейс и также пригласить ${FREE_CASE_REQUIRED_REFS} друзей) — это откроет вывод бесплатных призов! Также получайте 10% с пополнений друзей.
+        Пригласите <strong>${getRequiredRefs()} друзей</strong> по вашей ссылке (каждый должен открыть бесплатный кейс и также пригласить ${getRequiredRefs()} друзей) — это откроет вывод бесплатных призов! Также получайте 10% с пополнений друзей.
       </div>
       <div class="ref-prog-bar" style="margin-bottom:10px">
-        <div class="ref-prog-fill" style="width:${Math.round((getQualifiedRefCount() / FREE_CASE_REQUIRED_REFS) * 100)}%"></div>
+        <div class="ref-prog-fill" style="width:${Math.min(100, Math.round((getQualifiedRefCount() / Math.max(1, getRequiredRefs())) * 100))}%"></div>
       </div>
       <div class="bet-amount-box" style="justify-content:space-between;padding:10px 12px;margin:0 0 8px">
         <span style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${getReferralLink()}</span>
@@ -1490,7 +1518,7 @@ export function renderEarn(root, onNavigateTab = null) {
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <a class="btn-rubup-primary" href="https://t.me/share/url?url=${encodeURIComponent(getReferralLink())}&text=${encodeURIComponent('Забирай бесплатный подарок Telegram в GIFT MONEY!')}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:12.5px;padding:10px">Поделиться в TG</a>
-        <button type="button" class="ref-demo-btn" id="earn-demo-ref-btn" ${getQualifiedRefCount() >= FREE_CASE_REQUIRED_REFS ? 'disabled' : ''}>${getQualifiedRefCount() >= FREE_CASE_REQUIRED_REFS ? '✓ 5/5 выполнено' : '+1 друг (демо-тест)'}</button>
+        <button type="button" class="ref-demo-btn" id="earn-demo-ref-btn" ${getQualifiedRefCount() >= getRequiredRefs() ? 'disabled' : ''}>${getQualifiedRefCount() >= getRequiredRefs() ? `✓ ${getRequiredRefs()}/${getRequiredRefs()} выполнено` : '+1 друг (демо-тест)'}</button>
       </div>
     </div>
 
@@ -1554,7 +1582,7 @@ export function renderEarn(root, onNavigateTab = null) {
       playSound('gem');
       haptic('success');
       const nextCount = getQualifiedRefCount();
-      showToast(nextCount >= FREE_CASE_REQUIRED_REFS ? '5/5 друзей выполнено! Вывод открыт 🎉' : `Демо-друг засчитан (${nextCount}/${FREE_CASE_REQUIRED_REFS})`);
+      showToast(nextCount >= getRequiredRefs() ? `${getRequiredRefs()}/${getRequiredRefs()} друзей выполнено! Вывод открыт 🎉` : `Демо-друг засчитан (${nextCount}/${getRequiredRefs()})`);
       renderEarn(root, onNavigateTab);
     };
   }
@@ -1979,7 +2007,7 @@ export function openCashierModal(initialTab = 'deposit', onDone = null) {
                                     const locked = isFreeGiftLocked(item);
                                     return `
                                       <button type="button" class="upg-item-card cash-wd-gift ${item.uid === selectedGiftUid ? 'active' : ''}" data-uid="${item.uid}">
-                                        ${locked ? `<span class="ref-lock-badge mini">🔒 ${getQualifiedRefCount()}/${FREE_CASE_REQUIRED_REFS}</span>` : ''}
+                                        ${locked ? `<span class="ref-lock-badge mini">🔒 ${getQualifiedRefCount()}/${getRequiredRefs()}</span>` : ''}
                                         ${giftSvg(g.id, 42)}
                                         <span class="upg-ic-name">${escapeHtml(g.name)}</span>
                                         <span class="text-gold inline-flex-ic" style="gap:2px;font-size:11px;font-weight:800">${tgStarSvg(10, `cg_${item.uid}`)}${g.stars}</span>
@@ -2203,7 +2231,7 @@ export function openCashierModal(initialTab = 'deposit', onDone = null) {
         if (!item) return;
         const gift = getGiftById(item.giftId);
         if (isFreeGiftLocked(item)) {
-          showToast(`Пригласите ${FREE_CASE_REQUIRED_REFS} друзей для вывода бесплатного приза`, 'error');
+          showToast(`Пригласите ${getRequiredRefs()} друзей для вывода бесплатного приза`, 'error');
           openWithdrawModal(item, gift, () => {
             if (onDone) onDone();
           });

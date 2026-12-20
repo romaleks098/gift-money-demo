@@ -1,6 +1,7 @@
-import { GIFTS, CASES, getGiftById } from './catalog.js?v=20261220g';
+import { GIFTS, CASES, getGiftById } from './catalog.js?v=20261220h';
 import { UI_ICONS, GAME_SPRITES, STORM_SVGS, tgStarSvg, spriteToImage, giftSvg } from './icons.js';
-import { playSound, isSoundEnabled } from './sound.js?v=20261220g';
+import { playSound, isSoundEnabled } from './sound.js?v=20261220h';
+import { getAdminConfig, updateAdminConfig } from './admin.js?v=20261220h';
 import {
   TON_RATE,
   getState,
@@ -14,7 +15,7 @@ import {
   generateFairHash,
   showToast,
   haptic
-} from './state.js?v=20261220g';
+} from './state.js?v=20261220h';
 
 let activeCleanup = null;
 
@@ -183,7 +184,14 @@ function mountUpgrade(root, onBack, opts = {}) {
   };
 
   const calcMetrics = (baseValue, targetStars) => {
-    const chance = Math.min(82, Math.max(4, Math.round((baseValue / targetStars) * 92)));
+    const adm = getAdminConfig();
+    const u = adm.upgrade || {};
+    const hf = Math.max(20, Number(u.houseFactor) || 92);
+    const minC = Math.max(1, Number(u.minChance) || 4);
+    const maxC = Math.min(99, Math.max(minC + 1, Number(u.maxChance) || 82));
+    const bias = Number(adm.globalRtpBias) || 0;
+    const raw = (baseValue / targetStars) * hf * (1 + bias / 100);
+    const chance = Math.min(maxC, Math.max(minC, Math.round(raw)));
     const mult = (targetStars / Math.max(1, baseValue)).toFixed(2);
     const conicCss = modeOver
       ? `conic-gradient(#14182D 0% ${100 - chance}%, #F59E0B ${100 - chance}% 100%)`
@@ -486,7 +494,15 @@ function mountUpgrade(root, onBack, opts = {}) {
       }
 
       spinning = true;
-      const win = Math.random() * 100 < chance;
+      const uForce = getAdminConfig().upgrade?.forceNext || 'auto';
+      let win = Math.random() * 100 < chance;
+      if (uForce === 'win') {
+        win = true;
+        updateAdminConfig({ upgrade: { forceNext: 'auto' } });
+      } else if (uForce === 'lose') {
+        win = false;
+        updateAdminConfig({ upgrade: { forceNext: 'auto' } });
+      }
       const sliceDeg = (chance / 100) * 360;
       let targetAngle;
       if (!modeOver) {
@@ -678,20 +694,23 @@ function mountStorm(root, onBack) {
   };
 
   const rollCell = (inFreeSpins = fsLeft > 0) => {
+    const cb = getAdminConfig().candy || {};
+    const baseScat = Math.max(0.002, (Number(cb.scatterChance) || 2.4) / 100);
+    const baseBomb = Math.max(0.002, (Number(cb.bombChance) || 2.8) / 100);
     const scatterProb = inFreeSpins
-      ? 0.025
+      ? Math.max(0.015, baseScat)
       : chanceMode === 'triple'
-      ? 0.068
+      ? Math.min(0.28, baseScat * 2.8)
       : chanceMode === 'double'
-      ? 0.048
-      : 0.024;
+      ? Math.min(0.22, baseScat * 2.0)
+      : baseScat;
     const bombProb = inFreeSpins
-      ? 0.098
+      ? Math.min(0.32, Math.max(0.06, baseBomb * 3.2))
       : chanceMode === 'triple'
-      ? 0.072
+      ? Math.min(0.25, baseBomb * 2.5)
       : chanceMode === 'double'
-      ? 0.048
-      : 0.028;
+      ? Math.min(0.2, baseBomb * 1.7)
+      : baseBomb;
     const r = Math.random();
     if (r < scatterProb) return { kind: 'scatter' };
     if (r < scatterProb + bombProb) return { kind: 'bomb', mult: pickBombMult() };
@@ -1179,7 +1198,9 @@ function mountStorm(root, onBack) {
       slot.innerHTML = '';
       return;
     }
-    const bonusCost = bet * 35;
+    const cbBuy = Math.max(5, Number(getAdminConfig().candy?.bonusBuyMult) || 35);
+    const cbFs = Math.max(3, Math.round(Number(getAdminConfig().candy?.fsCount) || 10));
+    const bonusCost = bet * cbBuy;
     slot.innerHTML = `
       <div class="cb-settings-backdrop" id="cb-settings-backdrop">
         <div class="cb-settings-card">
@@ -1190,7 +1211,7 @@ function mountStorm(root, onBack) {
           <button type="button" class="cb-buy-bonus-btn" id="cb-buy-bonus-btn" ${spinning || fsLeft > 0 ? 'disabled' : ''}>
             ${symImg('lollipop', 'Bonus', 'cb-bb-img')}
             <div>
-              <strong>Купить бонус (10 фриспинов)</strong>
+              <strong>Купить бонус (${cbFs} фриспинов)</strong>
               <span>${bonusCost.toLocaleString('ru-RU')} ★</span>
             </div>
           </button>
@@ -1419,7 +1440,9 @@ function mountStorm(root, onBack) {
   runSpinRef = (isBonusBuy = false) => {
     if (spinning || unmounted) return;
     const inFs = fsLeft > 0;
-    const stake = inFs ? 0 : isBonusBuy ? bet * 35 : getEffBet();
+    const cbCfg = getAdminConfig().candy || {};
+    const cbBuyMult = Math.max(5, Number(cbCfg.bonusBuyMult) || 35);
+    const stake = inFs ? 0 : isBonusBuy ? bet * cbBuyMult : getEffBet();
     if (!inFs) {
       const res = placeBet(stake, isBonusBuy ? 'Леденцовый Бум (Бонус)' : 'Леденцовый Бум');
       if (!res.ok) {
@@ -1437,7 +1460,8 @@ function mountStorm(root, onBack) {
     lastWin = 0;
     clearPopups();
     const roundBetForRecord = inFs ? bet : stake;
-    const spd = speedLv === 3 ? 0.38 : speedLv === 2 ? 0.65 : 1;
+    const admSpdMult = Math.max(0.4, Math.min(2.5, Number(cbCfg.speedMult) || 1));
+    const spd = (speedLv === 3 ? 0.38 : speedLv === 2 ? 0.65 : 1) / admSpdMult;
 
     syncControls(inFs ? `ФРИСПИН ${fsTotal - fsLeft} / ${fsTotal}` : 'КРУТИМ...');
     playSound('whoosh', { rate: speedLv === 3 ? 1.4 : 1.0, vol: 0.2 });
@@ -1575,7 +1599,7 @@ function mountStorm(root, onBack) {
         });
         const triggeredFsNow = scatterIdxs.length >= 4;
         if (triggeredFsNow) {
-          const added = inFs ? 5 : 10;
+          const added = inFs ? 5 : Math.max(3, Math.round(Number(getAdminConfig().candy?.fsCount) || 10));
           fsLeft += added;
           fsTotal = Math.max(fsTotal, fsLeft);
         }
@@ -1673,7 +1697,8 @@ function mountStorm(root, onBack) {
 
         winGroups.forEach(([symId, idxs]) => {
           const symObj = SYMBOLS.find((s) => s.id === symId) || SYMBOLS[0];
-          const groupWin = Math.max(2, Math.round(bet * symObj.base * (idxs.length - 6) * 0.65));
+          const admPay = Math.max(0.2, Number(getAdminConfig().candy?.payoutMult) || 1) * (1 + (Number(getAdminConfig().globalRtpBias) || 0) / 200);
+          const groupWin = Math.max(2, Math.round(bet * symObj.base * (idxs.length - 6) * 0.65 * admPay));
           stepWin += groupWin;
           let sumX = 0;
           let sumY = 0;
@@ -1757,9 +1782,17 @@ function mountStorm(root, onBack) {
    3. РАКЕТКА (Mobile-First Crash + Bet Queue)
    ================================================== */
 const ROCKET_HIST_KEY = 'gm_rocket_history';
-function rollRocketCrashPoint() {
+function rollRocketCrashPoint(consumeForce = false) {
+  const rk = getAdminConfig().rocket || {};
+  const forced = Number(rk.forceCrashAt) || 0;
+  if (consumeForce && forced >= 1.01) {
+    updateAdminConfig({ rocket: { forceCrashAt: 0 } });
+    return Number(forced.toFixed(2));
+  }
+  const instPct = Math.max(0, Math.min(80, Number(rk.instantCrashPct) ?? 10)) / 100;
+  const maxF = Math.max(0.35, Math.min(0.97, Number(rk.maxFactor) || 0.88));
   const r = Math.random();
-  return r < 0.1 ? Number((1.01 + Math.random() * 0.14).toFixed(2)) : Number((1 / (1 - Math.random() * 0.88)).toFixed(2));
+  return r < instPct ? Number((1.01 + Math.random() * 0.14).toFixed(2)) : Number((1 / (1 - Math.random() * maxF)).toFixed(2));
 }
 function loadRocketHistory() {
   try {
@@ -2261,13 +2294,14 @@ function mountRocket(root, onBack) {
         mult = 1.0;
         flyStartTs = now;
         particles = [];
-        crashAt = rollRocketCrashPoint();
+        crashAt = rollRocketCrashPoint(true);
         playSound('plane');
         renderLeftAndTop();
       }
     } else if (phase === 'flying') {
       const elapsed = (now - flyStartTs) / 1000;
-      mult = Number(Math.pow(Math.E, 0.175 * elapsed).toFixed(2));
+      const gRate = Math.max(0.06, Math.min(0.4, Number(getAdminConfig().rocket?.growthRate) || 0.175));
+      mult = Number(Math.pow(Math.E, gRate * elapsed).toFixed(2));
 
       let botsChanged = false;
       bots.forEach((b) => {
@@ -2390,7 +2424,8 @@ function mountMines(root, onBack) {
     for (let i = 0; i < opened; i++) {
       m *= (25 - i) / Math.max(1, 25 - minesCount - i);
     }
-    return Number((m * 0.96).toFixed(2));
+    const rtp = Math.max(0.5, Math.min(1.2, (Number(getAdminConfig().mines?.rtpPct) || 96) / 100));
+    return Number((m * rtp).toFixed(2));
   };
 
   const render = () => {
@@ -2880,7 +2915,18 @@ function mountPlinko(root, onBack) {
     root.querySelector('#pl-drop-btn').onclick = () => {
       const res = placeBet(bet, 'Plinko');
       if (!res.ok) return;
-      const path = Array.from({ length: rows }, () => (Math.random() < 0.5 ? -1 : 1));
+      const edgeBias = (Number(getAdminConfig().plinko?.edgeBias) || 0) / 100;
+      const path = [];
+      let net = 0;
+      for (let i = 0; i < rows; i++) {
+        let pRight = 0.5;
+        if (edgeBias !== 0 && net !== 0) {
+          pRight = net > 0 ? 0.5 + edgeBias * 0.5 : 0.5 - edgeBias * 0.5;
+        }
+        const step = Math.random() < Math.max(0.15, Math.min(0.85, pRight)) ? 1 : -1;
+        net += step;
+        path.push(step);
+      }
       const rightTurns = path.filter((v) => v === 1).length;
       const mult = BUCKETS[risk][rows][rightTurns];
       balls.push({
@@ -3019,8 +3065,12 @@ function mountBlackjack(root, onBack) {
     const finishRound = () => {
       dealerHide = false;
       const p = handValue(playerHand);
+      const bjCfg = getAdminConfig().blackjack || {};
+      const standAt = Math.max(12, Math.min(20, Math.round(Number(bjCfg.dealerStand) || 17)));
+      const winMul = Math.max(1.2, Number(bjCfg.winMult) || 2.0);
+      const bjMul = Math.max(1.5, Number(bjCfg.bjMult) || 2.5);
       if (p <= 21) {
-        while (handValue(dealerHand) < 17) {
+        while (handValue(dealerHand) < standAt) {
           dealerHand.push(drawCard());
         }
       }
@@ -3033,8 +3083,9 @@ function mountBlackjack(root, onBack) {
         render('Перебор (>21)! Вы проиграли');
       } else if (d > 21 || p > d) {
         const isBJ = p === 21 && playerHand.length === 2;
-        const win = Math.round(roundStake * (isBJ ? 2.5 : 2));
-        recordBetResult('Блэкджек', roundStake, win, isBJ ? 2.5 : 2);
+        const m = isBJ ? bjMul : winMul;
+        const win = Math.round(roundStake * m);
+        recordBetResult('Блэкджек', roundStake, win, m);
         playSound('bigwin');
         haptic('success');
         showToast(`Победа! +${win} ★`);
@@ -3106,7 +3157,8 @@ function mountBlackjack(root, onBack) {
    9. ОСОБНЯК (5-Floor Haunted Mansion Doors)
    ================================================== */
 function mountMansion(root, onBack) {
-  const FLOORS = [1.45, 2.15, 3.25, 5.0, 8.5];
+  const admFloors = getAdminConfig().mansion?.floors;
+  const FLOORS = Array.isArray(admFloors) && admFloors.length === 5 ? admFloors.map((x) => Math.max(1.05, Number(x) || 1.5)) : [1.45, 2.15, 3.25, 5.0, 8.5];
   let bet = 20;
   let active = false;
   let curFloor = 0; // 0..4
@@ -3406,18 +3458,23 @@ function mountArena(root, onBack) {
     root.querySelector('#ar-spin-btn').onclick = () => {
       if (spinning || myStake === 0) return;
       spinning = true;
-      let r = Math.random() * totalPot;
+      const adm = getAdminConfig();
+      const luck = (Number(adm.arena?.playerLuckBoost) || 0) + (Number(adm.globalRtpBias) || 0) * 0.6;
+      const weights = allPlayers.map((p) => (p.isMe ? Math.max(1, p.bet * (1 + luck / 100)) : p.bet));
+      const wTotal = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * wTotal;
       let winner = allPlayers[0];
       let startAngleDeg = 0;
       let winMidDeg = 0;
-      for (const p of allPlayers) {
+      for (let i = 0; i < allPlayers.length; i++) {
+        const p = allPlayers[i];
         const spanDeg = (p.bet / totalPot) * 360;
-        if (r <= p.bet) {
+        if (r <= weights[i]) {
           winner = p;
           winMidDeg = startAngleDeg + spanDeg * 0.5;
           break;
         }
-        r -= p.bet;
+        r -= weights[i];
         startAngleDeg += spanDeg;
       }
 
@@ -4070,7 +4127,8 @@ function mountUFC(root, onBack) {
     const rightPool = participants.filter((p) => p.corner === 'right').reduce((a, p) => a + p.bet, 0);
     const totalPool = Math.max(1, leftPool + rightPool);
     const leftPct = Math.round((leftPool / totalPool) * 100);
-    const targetMult = koBonus ? 2.5 : 2.0;
+    const ufcCfg = getAdminConfig().ufc || {};
+    const targetMult = koBonus ? (Number(ufcCfg.koMult) || 2.5) : (Number(ufcCfg.winMult) || 2.0);
 
     root.innerHTML = `
       ${renderGameHeader('UFC Бой', 'ufc')}
@@ -4215,8 +4273,13 @@ function mountUFC(root, onBack) {
       playSound('bell');
       renderStatic();
 
-      const winner = Math.random() < 0.5 ? 'left' : 'right';
-      const byKo = Math.random() < 0.72;
+      const adm = getAdminConfig();
+      const ufcCfg = adm.ufc || {};
+      const winPct = Math.max(5, Math.min(98, (Number(ufcCfg.playerWinPct) ?? 50) + (Number(adm.globalRtpBias) || 0) * 0.6));
+      const koPct = Math.max(0, Math.min(100, Number(ufcCfg.koChancePct) ?? 72));
+      const playerWins = Math.random() * 100 < winPct;
+      const winner = playerWins ? selectedCorner : selectedCorner === 'left' ? 'right' : 'left';
+      const byKo = Math.random() * 100 < koPct;
       const spd = fastX2 ? 0.56 : 1;
 
       const winF = winner === 'left' ? fLeft : fRight;
@@ -4263,7 +4326,8 @@ function mountUFC(root, onBack) {
         const wonCorner = winner === selectedCorner;
         const wonBet = wonCorner && (!koBonus || byKo);
         if (wonBet) {
-          const mult = koBonus ? 2.5 : 2;
+          const ufcCfg2 = getAdminConfig().ufc || {};
+          const mult = koBonus ? (Number(ufcCfg2.koMult) || 2.5) : (Number(ufcCfg2.winMult) || 2.0);
           const prize = Math.round(bet * mult);
           recordBetResult('UFC Бой', bet, prize, mult);
           playSound('bigwin');

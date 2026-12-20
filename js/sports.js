@@ -5,8 +5,8 @@ import {
   settleSportsBet,
   showToast,
   haptic
-} from './state.js?v=20261220g';
-import { playSound } from './sound.js?v=20261220g';
+} from './state.js?v=20261220h';
+import { playSound } from './sound.js?v=20261220h';
 
 function escapeHtml(str) {
   return String(str || '')
