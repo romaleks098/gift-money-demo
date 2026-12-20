@@ -626,8 +626,8 @@ function mountStorm(root, onBack) {
   document.body.classList.add('candy-boom-open');
 
   const getEffBet = () => {
-    if (chanceMode === 'triple') return Math.ceil(bet * 1.8);
-    if (chanceMode === 'double') return Math.ceil(bet * 1.25);
+    if (chanceMode === 'triple') return Math.round(bet * 1.8);
+    if (chanceMode === 'double') return Math.round(bet * 1.25);
     return bet;
   };
 
@@ -744,8 +744,8 @@ function mountStorm(root, onBack) {
     lastStatusMsg = statusMsg;
     const s = getState();
     const effBet = getEffBet();
-    const doubleCost = Math.ceil(bet * 1.25);
-    const tripleCost = Math.ceil(bet * 1.8);
+    const doubleCost = Math.round(bet * 1.25);
+    const tripleCost = Math.round(bet * 1.8);
     const bonusCost = bet * 35;
     const soundOn = isSoundEnabled();
     const userAvatar = s.user.photoUrl

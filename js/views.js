@@ -610,7 +610,9 @@ function openCaseModal(caseId, onDone) {
   const probs = getDropProbabilities(dropGifts, box.price).sort((a, b) => b.gift.stars - a.gift.stars);
   const modalRoot = document.getElementById('modal-root');
   const prevOverflow = document.body.style.overflow;
+  const prevHtmlOverflow = document.documentElement.style.overflow;
   document.body.style.overflow = 'hidden';
+  document.documentElement.style.overflow = 'hidden';
 
   let qty = 1;
   let fastMode = false;
@@ -698,6 +700,7 @@ function openCaseModal(caseId, onDone) {
       onDone();
     }
     document.body.style.overflow = prevOverflow;
+    document.documentElement.style.overflow = prevHtmlOverflow;
     closeModal();
   };
 
@@ -834,6 +837,7 @@ function openCaseModal(caseId, onDone) {
       if (!curActions || !document.body.contains(curActions)) {
         claimPendingDrops(true);
         document.body.style.overflow = prevOverflow;
+        document.documentElement.style.overflow = prevHtmlOverflow;
         return;
       }
 

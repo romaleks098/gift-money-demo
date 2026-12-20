@@ -390,6 +390,8 @@ button {
   border-radius: var(--radius-pill);
   background: rgba(8, 10, 14, 0.72);
   backdrop-filter: blur(10px);
+  white-space: nowrap;
+  flex-shrink: 0;
   border: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 11px;
   font-weight: 700;
@@ -6849,24 +6851,134 @@ body.candy-boom-open .app-shell {
   cursor: pointer;
 }
 
-@media (max-height: 700px) {
-  .cb-logo-svg {
-    width: min(300px, 80vw);
+@media (max-width: 1320px) and (min-width: 961px) {
+  .rubup-topbar {
+    padding: 9px 12px;
   }
-  .cb-grid-frame {
-    max-width: 344px;
+  .rubup-top-inner {
+    gap: 8px;
   }
-  .cb-spin-btn {
-    width: 68px;
-    height: 68px;
+  .rubup-top-left {
+    gap: 8px;
   }
-  .cb-ctrl-circle {
-    width: 40px;
-    height: 40px;
+  .online-word {
+    display: none;
+  }
+  .desktop-nav {
+    gap: 2px;
+  }
+  .top-nav-item {
+    padding: 6px 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .free-tag,
+  .live-tag {
+    font-size: 8.5px;
+    padding: 1px 5px;
+  }
+  .rubup-top-right {
+    gap: 5px;
+  }
+  .deposit-cta-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+  .withdraw-cta-btn {
+    padding: 6px 9px;
+    font-size: 11.5px;
   }
 }
 
-@media (min-width: 900px) and (min-height: 720px) {
+@media (max-width: 480px) {
+  .live-pill {
+    padding: 3px 6px;
+    font-size: 9.5px;
+    gap: 3px;
+  }
+  .featured-badge,
+  .pvp-badge {
+    font-size: 9px;
+    padding: 2px 6px;
+  }
+}
+
+@media (max-height: 780px) {
+  .cb-fullscreen {
+    padding: max(6px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
+    justify-content: center;
+    gap: 4px;
+  }
+  .cb-center-col {
+    max-width: 392px;
+    gap: 4px;
+    margin: auto 0;
+  }
+  .cb-logo-svg {
+    width: min(290px, 76vw);
+  }
+  .cb-grid-frame {
+    max-width: 356px;
+    padding: 4px;
+    border-radius: 17px;
+  }
+  .cb-grid-6x5 {
+    padding: 5px;
+    gap: 2px;
+    border-radius: 13px;
+  }
+  .cb-feature-row {
+    max-width: 356px;
+    gap: 6px;
+  }
+  .cb-triple-btn,
+  .cb-double-btn {
+    padding: 5px 8px 6px;
+    border-radius: 14px;
+  }
+  .cb-feat-price {
+    font-size: 16px;
+  }
+  .cb-status-line {
+    font-size: 11.5px;
+  }
+  .cb-controls-row {
+    gap: 9px;
+  }
+  .cb-spin-btn {
+    width: 64px;
+    height: 64px;
+  }
+  .cb-spin-btn svg {
+    width: 32px;
+    height: 32px;
+  }
+  .cb-ctrl-circle {
+    width: 38px;
+    height: 38px;
+  }
+  .cb-bottom-meta {
+    max-width: 356px;
+    margin-top: 2px;
+  }
+  .cb-meta-stat strong {
+    font-size: 18px;
+  }
+}
+
+@media (max-height: 700px) {
+  .cb-logo-svg {
+    width: min(268px, 72vw);
+  }
+  .cb-grid-frame {
+    max-width: 326px;
+  }
+  .cb-bottom-meta {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 900px) and (min-height: 820px) {
   .cb-center-col {
     max-width: 460px;
     gap: 8px;
